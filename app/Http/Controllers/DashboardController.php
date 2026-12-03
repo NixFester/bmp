@@ -19,22 +19,28 @@ class DashboardController extends Controller
         $donasiCount = Donation::where('user_id', $user->id)
             ->where('status', 'Berhasil')
             ->count();
-            
+
+        $supportedProgramsCount = Donation::where('user_id', $user->id)
+            ->where('status', 'Berhasil')
+            ->distinct('campaign_id')
+            ->count('campaign_id');
+
         $programAktifCount = Campaign::where('status', 'Aktif')->count();
-        
-        $programTerbaru = Campaign::withSum(['donations' => function($q) {
+
+        $programTerbaru = Campaign::withSum(['donations' => function ($q) {
             $q->where('status', 'Berhasil');
-        }], 'amount')->where('status', 'Aktif')->latest()->take(5)->get();
-        
+        }], 'amount')->whereIn('status', ['Aktif', 'Berjalan'])->latest()->take(12)->get();
+
         $donasiTerakhir = Donation::with('campaign')
             ->where('user_id', $user->id)
             ->latest()
             ->take(3)
             ->get();
-            
+
         return view('dashboard', compact(
             'totalDonasi',
             'donasiCount',
+            'supportedProgramsCount',
             'programAktifCount',
             'programTerbaru',
             'donasiTerakhir'

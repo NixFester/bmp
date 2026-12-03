@@ -21,14 +21,37 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
-    $campaigns = Campaign::with('donations')->orderBy('created_at', 'desc')->take(3)->get();
+    $campaigns = Campaign::with([
+        'donations' => function ($query) {
+            $query->where('status', 'Berhasil')->with('user')->latest()->take(5);
+        },
+    ])
+        ->withSum([
+            'donations' => function ($query) {
+                $query->where('status', 'Berhasil');
+            },
+        ], 'amount')
+        ->whereIn('status', ['Aktif', 'Berjalan'])
+        ->orderByRaw("CASE category WHEN 'Pendidikan' THEN 1 WHEN 'Kesehatan' THEN 2 WHEN 'Sosial & Kemanusiaan' THEN 3 WHEN 'Lingkungan' THEN 4 ELSE 5 END")
+        ->take(4)
+        ->get();
 
-    return view('welcome', compact('campaigns'));
+    $allCampaigns = Campaign::select('id', 'name', 'category')
+        ->whereIn('status', ['Aktif', 'Berjalan'])
+        ->get();
+
+    $galleries = Gallery::latest()->take(12)->get();
+
+    return view('welcome', compact('campaigns', 'allCampaigns', 'galleries'));
 });
 
 Route::get('/login', function () {
     return view('auth.login');
 })->name('login');
+
+Route::get('/admin-login', function () {
+    return view('auth.admin-login');
+})->name('admin.login');
 
 Route::post('/newsletter/subscribe', [NewsletterSubscriberController::class, 'subscribe'])->name('newsletter.subscribe');
 

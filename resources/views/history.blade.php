@@ -1,311 +1,82 @@
-<!DOCTYPE html>
-<html lang="id">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Riwayat - Bakti Merah Putih</title>
-    
-    <!-- Google Fonts -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
-    
-    <!-- Tailwind CSS (CDN for rapid prototyping) -->
-    <script src="https://cdn.tailwindcss.com"></script>
-    <script>
-        tailwind.config = {
-            theme: {
-                extend: {
-                    colors: {
-                        primary: '#D62828',
-                        secondary: '#12355B'
-                    },
-                    fontFamily: {
-                        sans: ['Inter', 'sans-serif'],
-                        heading: ['Plus Jakarta Sans', 'sans-serif'],
-                    }
-                }
-            }
-        }
-    </script>
+@extends('layouts.donor', ['activeNav' => 'history'])
 
-    <style>
-        /* Hide scrollbar for Chrome, Safari and Opera */
-        .no-scrollbar::-webkit-scrollbar {
-            display: none;
-        }
-        /* Hide scrollbar for IE, Edge and Firefox */
-        .no-scrollbar {
-            -ms-overflow-style: none;  /* IE and Edge */
-            scrollbar-width: none;  /* Firefox */
-        }
-        .pb-safe {
-            padding-bottom: env(safe-area-inset-bottom, 16px);
-        }
-        
-        @keyframes swipeUp {
-            0% {
-                opacity: 0;
-                transform: translateY(30px);
-            }
-            100% {
-                opacity: 1;
-                transform: translateY(0);
-            }
-        }
-        
-        .animate-swipe-up {
-            animation: swipeUp 1.2s cubic-bezier(0.16, 1, 0.3, 1) forwards;
-        }
-    </style>
-    <script src="https://unpkg.com/htmx.org@1.9.12"></script>
-</head>
-<body class="bg-gray-50 antialiased" hx-boost="true">
-    <!-- MOBILE VIEW (Hidden on Tablet and Desktop) -->
-    <div class="block md:hidden">
+@section('title', 'Riwayat & Bukti Donasi — Bakti Merah Putih')
 
-    <div class="min-h-screen bg-[#F4F6F9] flex items-start justify-center" style="font-family: Inter, sans-serif;">
-        <div class="relative w-full max-w-[430px] min-h-screen bg-[#F4F6F9] flex flex-col shadow-[0_0_80px_-20px_rgba(0,0,0,0.2)]">
-            
-            <div class="sticky top-0 z-20 bg-white border-b border-gray-100 px-4 pt-3 pb-3">
-                <div class="flex items-center justify-between">
-                    <div>
-                        <p class="text-[11px] text-gray-400 font-medium">Selamat pagi 👋</p>
-                        <p class="text-[15px] font-extrabold text-[#12355B] leading-tight" style="font-family: 'Plus Jakarta Sans', sans-serif;">Ahmad Fauzi</p>
-                    </div>
-                    <div class="flex items-center gap-2.5">
-                        <button class="relative w-9 h-9 rounded-2xl bg-[#F4F6F9] flex items-center justify-center">
-                            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-bell w-4.5 h-4.5 text-[#555]"><path d="M10.268 21a2 2 0 0 0 3.464 0"></path><path d="M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326"></path></svg>
-                            <span class="absolute top-1.5 right-1.5 w-1.5 h-1.5 rounded-full" style="background: rgb(214, 40, 40);"></span>
-                        </button>
-                                                        
-                                <button hx-get="/account" hx-push-url="true" hx-target="body" hx-swap="outerHTML transition:true">
-                            <img src="https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=120&amp;h=120&amp;fit=crop&amp;auto=format" alt="Ahmad Fauzi" class="w-9 h-9 rounded-2xl object-cover ring-2" style="--tw-ring-color: #D6282833;">
-                        </button>
-                    </div>
-                </div>
-                <div class="flex items-center justify-center mt-2 pt-2 border-t border-gray-100">
-                    <img src="/images/logo.webp" alt="Bakti Merah Putih" class="h-7 w-auto object-contain" style="filter: invert(1) sepia(1) saturate(3) hue-rotate(330deg) brightness(0.6);">
-                </div>
-            </div>
-            
-            <div class="flex-1 flex flex-col overflow-hidden animate-swipe-up">
-                <div class="flex-1 flex flex-col overflow-hidden" style="opacity: 1; transform: none;">
-                    <div class="flex-1 overflow-y-auto pb-24 px-4 pt-4">
-                        <h2 class="font-extrabold text-[16px] text-[#1B1B1B] mb-4" style="font-family: 'Plus Jakarta Sans', sans-serif;">Riwayat Donasi</h2>
-                        
-                        <div class="space-y-2.5">
-                            @forelse($donations as $donation)
-                            <div class="bg-white rounded-[16px] flex items-center gap-3 p-3.5 shadow-[0_1px_8px_-2px_rgba(0,0,0,0.08)]">
-                                <div class="w-12 h-12 rounded-2xl overflow-hidden shrink-0 bg-gray-100 relative">
-                                    <img src="{{ asset($donation->campaign->image ?? 'images/donasi-bencana.webp') }}" alt="{{ $donation->campaign->name ?? 'Program Donasi' }}" class="w-full h-full object-cover">
-                                </div>
-                                <div class="flex-1 min-w-0">
-                                    <p class="text-[13px] font-bold text-[#1B1B1B] truncate" style="font-family: 'Plus Jakarta Sans', sans-serif;">{{ $donation->campaign->name ?? 'Program Donasi' }}</p>
-                                    <p class="text-[11px] text-gray-400 mt-0.5">{{ $donation->created_at->translatedFormat('d M Y') }}</p>
-                                </div>
-                                <div class="shrink-0 text-right">
-                                    <p class="text-[13px] font-extrabold" style="color: rgb(214, 40, 40);">Rp {{ number_format($donation->amount, 0, ',', '.') }}</p>
-                                    <span class="text-[10px] {{ $donation->status == 'Berhasil' ? 'text-emerald-600' : 'text-amber-500' }} font-bold flex items-center gap-0.5 justify-end mt-0.5">
-                                        @if($donation->status == 'Berhasil')
-                                            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-circle-check-big w-2.5 h-2.5"><path d="M21.801 10A10 10 0 1 1 17 3.335"></path><path d="m9 11 3 3L22 4"></path></svg> 
-                                        @endif
-                                        {{ $donation->status }}
-                                    </span>
-                                </div>
-                            </div>
-                            @empty
-                            <div class="text-center py-10">
-                                <p class="text-[13px] text-gray-500">Belum ada riwayat donasi.</p>
-                            </div>
-                            @endforelse
-                        </div>
-                    </div>
-                </div>
-            </div>
-            
-            <div class="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[430px] bg-white border-t border-gray-100 px-2 pt-2 pb-safe shadow-[0_-4px_20px_-8px_rgba(0,0,0,0.1)] z-20">
-                <div class="flex items-center justify-around pb-2">
-                    <button onclick="window.location.href='/dashboard'" class="flex flex-col items-center gap-1 px-3 py-1 rounded-2xl transition-all active:scale-90">
-                        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-house w-5 h-5 transition-colors" style="color: rgb(156, 163, 175);"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"></path><path d="M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path></svg>
-                        <span class="text-[9px] font-bold transition-colors text-gray-400">Beranda</span>
-                    </button>
-                    <button onclick="window.location.href='/explore'" class="flex flex-col items-center gap-1 px-3 py-1 rounded-2xl transition-all active:scale-90">
-                        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-search w-5 h-5 transition-colors" style="color: rgb(156, 163, 175);"><circle cx="11" cy="11" r="8"></circle><path d="m21 21-4.3-4.3"></path></svg>
-                        <span class="text-[9px] font-bold transition-colors text-gray-400">Jelajahi</span>
-                    </button>
-                    <button onclick="window.location.href='/donate'" class="flex flex-col items-center gap-0.5 -mt-5">
-                        <div class="w-14 h-14 rounded-full flex items-center justify-center shadow-[0_8px_24px_-6px_rgba(214,40,40,0.7)] active:scale-95 transition-transform" style="background: rgb(214, 40, 40);">
-                            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-heart w-6 h-6 text-white fill-white"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"></path></svg>
-                        </div>
-                        <span class="text-[9px] font-bold mt-0.5" style="color: rgb(214, 40, 40);">Donasi</span>
-                    </button>
-                    <button class="flex flex-col items-center gap-1 px-3 py-1 rounded-2xl transition-all active:scale-90">
-                        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-history w-5 h-5 transition-colors" style="color: rgb(214, 40, 40);"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path><path d="M3 3v5h5"></path><path d="M12 7v5l4 2"></path></svg>
-                        <span class="text-[9px] font-bold transition-colors " style="color: rgb(214, 40, 40);">Riwayat</span>
-                    </button>
-                    <button onclick="window.location.href='/account'" class="flex flex-col items-center gap-1 px-3 py-1 rounded-2xl transition-all active:scale-90">
-                        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-user w-5 h-5 transition-colors" style="color: rgb(156, 163, 175);"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
-                        <span class="text-[9px] font-bold transition-colors text-gray-400">Akun</span>
-                    </button>
-                </div>
-            </div>
-            
+@section('content')
+<div class="space-y-6 pb-8">
+    <div>
+        <h2 class="font-display text-2xl font-extrabold text-[#12355B]">Riwayat &amp; Bukti Donasi</h2>
+        <p class="mt-1 text-xs text-[#62758A]">
+            Setiap transaksi tersimpan dengan kuitansi resmi dan link penelusuran program.
+        </p>
+    </div>
+
+    @if(session('success'))
+        <div class="flex items-center gap-3 rounded-2xl border border-[#16A34A]/20 bg-[#16A34A]/10 px-4 py-3 text-xs font-bold text-[#16813d]">
+            <svg aria-hidden="true" fill="none" height="16" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24" width="16">
+                <path d="m5 12 4 4L19 6" />
+            </svg>
+            <span>{{ session('success') }}</span>
         </div>
-    </div>
+    @endif
 
-    </div>
-
-    <!-- TABLET & DESKTOP VIEW (Hidden on Mobile) -->
-    <div class="hidden md:block">
-        <main class="min-h-screen bg-[#FBFAF7] font-['Inter'] text-[#12355B] selection:bg-[#D62828] selection:text-white">
-            <header class="sticky top-0 z-40 border-b border-[#12355B]/10 bg-[#FBFAF7]/95 backdrop-blur-md">
-                <div class="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
-                    <div class="flex items-center gap-6">
-                        <button class="flex items-center gap-2"><img src="{{ asset('images/logo2.webp') }}" alt="Bakti Merah Putih" class="h-9 w-auto"></button>
-                        <span class="hidden h-5 w-px bg-[#12355B]/15 sm:inline-block"></span>
-                        <span class="hidden text-xs font-bold uppercase tracking-wider text-[#D62828] sm:inline-block">Portal Donatur Terverifikasi</span>
-                    </div>
-                    <div class="flex items-center gap-4">
-                        <button class="relative rounded-full bg-[#F1EEE8] p-2 hover:bg-[#E5E0D8] transition">
-                            <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-bell text-[#12355B]">
-                                <path d="M10.268 21a2 2 0 0 0 3.464 0"></path>
-                                <path d="M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326"></path>
+    <div class="space-y-4">
+        @forelse($donations as $donation)
+            <article class="flex flex-col justify-between gap-4 rounded-2xl border border-[#12355B]/10 bg-white p-5 shadow-sm sm:flex-row sm:items-center">
+                <div class="space-y-1">
+                    <span class="inline-block rounded-md bg-[#F1EEE8] px-2.5 py-0.5 text-[10px] font-bold text-[#12355B]">
+                        {{ $donation->campaign->category ?? 'Donasi' }}
+                    </span>
+                    <h3 class="font-display text-base font-bold text-[#12355B]">
+                        {{ $donation->campaign->name ?? 'Program Donasi' }}
+                    </h3>
+                    <p class="text-xs text-[#62758A]">
+                        {{ $donation->created_at->translatedFormat('d F Y') }} • {{ str_replace('_', ' ', $donation->payment_method ?? 'Transfer Bank') }}
+                    </p>
+                </div>
+                <div class="flex items-center justify-between gap-2 border-t border-[#12355B]/10 pt-3 sm:flex-col sm:items-end sm:border-0 sm:pt-0">
+                    <span class="font-display text-lg font-extrabold text-[#D62828]">
+                        Rp {{ number_format($donation->amount, 0, ',', '.') }}
+                    </span>
+                    <span class="flex items-center gap-1 text-xs font-bold {{ $donation->status == 'Berhasil' ? 'text-[#16A34A]' : 'text-[#D4A017]' }}">
+                        @if($donation->status == 'Berhasil')
+                            <svg aria-hidden="true" fill="none" height="14" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24" width="14">
+                                <path d="m5 12 4 4L19 6" />
                             </svg>
-                            <span class="absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-[#D62828]"></span>
-                        </button>
-                        <div hx-get="/account" hx-push-url="true" hx-target="body" hx-swap="outerHTML transition:true" class="flex items-center gap-3 border-l border-[#12355B]/10 pl-4 cursor-pointer hover:bg-black/5 p-1.5 -mr-1.5 rounded-xl transition">
-                            <div class="text-right hidden sm:block">
-                                <p class="text-xs font-bold text-[#12355B]">{{ auth()->user()->name }}</p>
-                                <p class="text-[10px] text-[#62758A]">Donatur Dermawan</p>
-                            </div>
-                            <button class="grid h-9 w-9 place-items-center rounded-full bg-[#12355B] text-xs font-bold text-white shadow">{{ strtoupper(substr(auth()->user()->name, 0, 2)) }}</button>
-                        </div>
-                    </div>
+                        @endif
+                        {{ $donation->status == 'Berhasil' ? 'Tersalurkan' : $donation->status }}
+                    </span>
+                    @if($donation->campaign && $donation->campaign->volunteer_target > 0)
+                        <a
+                            href="{{ route('relawan.daftar', ['campaign_id' => $donation->campaign_id]) }}"
+                            class="mt-1 inline-flex items-center gap-1 rounded-full bg-[#12355B] px-3 py-1.5 text-[10px] font-bold text-white transition hover:bg-[#102A47]"
+                        >
+                            Jadi Relawan
+                        </a>
+                    @endif
                 </div>
-            </header>
-            <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-6">
-                <div class="grid gap-8 lg:grid-cols-[260px_1fr]">
-                    <aside class="hidden lg:block space-y-6">
-                        <div class="rounded-2xl border border-[#12355B]/10 bg-white p-5 shadow-sm">
-                            <div class="flex items-center gap-3 pb-4 border-b border-[#12355B]/10">
-                                <div class="grid h-12 w-12 place-items-center rounded-full bg-[#12355B] font-bold text-white text-base">{{ strtoupper(substr(auth()->user()->name, 0, 2)) }}</div>
-                                <div>
-                                    <p class="font-['Plus_Jakarta_Sans'] font-bold text-sm text-[#12355B]">{{ auth()->user()->name }}</p>
-                                    <span class="inline-block rounded-full bg-[#16A34A]/10 px-2 py-0.5 text-[10px] font-bold text-[#16A34A]">✓ Akun Terverifikasi</span>
-                                </div>
-                            </div>
-                            <nav class="mt-4 space-y-1">
-                                <button hx-get="/dashboard" hx-push-url="true" hx-target="body" hx-swap="outerHTML transition:true" class="flex w-full items-center justify-start text-left gap-3 rounded-xl px-4 py-3 text-xs font-bold transition text-[#62758A] hover:bg-[#F1EEE8] hover:text-[#12355B]">
-                                    <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-house">
-                                        <path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"></path>
-                                        <path d="M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path>
-                                    </svg>
-                                    Beranda Dashboard
-                                </button>
-                                <button hx-get="/explore" hx-push-url="true" hx-target="body" hx-swap="outerHTML transition:true" class="flex w-full items-center justify-start text-left gap-3 rounded-xl px-4 py-3 text-xs font-bold transition text-[#62758A] hover:bg-[#F1EEE8] hover:text-[#12355B]">
-                                    <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-search">
-                                        <circle cx="11" cy="11" r="8"></circle>
-                                        <path d="m21 21-4.3-4.3"></path>
-                                    </svg>
-                                    Jelajah 5 Kategori
-                                </button>
-                                <button hx-get="/history" hx-push-url="true" hx-target="body" hx-swap="outerHTML transition:true" class="flex w-full items-center justify-start text-left gap-3 rounded-xl px-4 py-3 text-xs font-bold transition bg-[#12355B] text-white shadow-sm">
-                                    <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-receipt-text">
-                                        <path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z"></path>
-                                        <path d="M14 8H8"></path>
-                                        <path d="M16 12H8"></path>
-                                        <path d="M13 16H8"></path>
-                                    </svg>
-                                    Riwayat &amp; Bukti Donasi
-                                </button>
-                                <button hx-get="/user/relawan" hx-push-url="true" hx-target="body" hx-swap="outerHTML transition:true" class="flex w-full items-center justify-start text-left gap-3 rounded-xl px-4 py-3 text-xs font-bold transition text-[#62758A] hover:bg-[#F1EEE8] hover:text-[#12355B]">
-                                    <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-users">
-                                        <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path>
-                                        <circle cx="9" cy="7" r="4"></circle>
-                                        <path d="M22 21v-2a4 4 0 0 0-3-3.87"></path>
-                                        <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
-                                    </svg>
-                                    Riwayat Relawan
-                                </button>
-                                <button hx-get="/account" hx-push-url="true" hx-target="body" hx-swap="outerHTML transition:true" class="flex w-full items-center justify-start text-left gap-3 rounded-xl px-4 py-3 text-xs font-bold transition text-[#62758A] hover:bg-[#F1EEE8] hover:text-[#12355B]">
-                                    <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-user-round">
-                                        <circle cx="12" cy="8" r="5"></circle>
-                                        <path d="M20 21a8 8 0 0 0-16 0"></path>
-                                    </svg>
-                                    Pengaturan Akun
-                                </button>
-                            </nav>
-                        </div>
-                        <div class="rounded-2xl bg-[#D62828] p-5 text-white shadow-md">
-                            <p class="text-[10px] font-extrabold uppercase tracking-widest text-white/80">Donasi Cepat</p>
-                            <h3 class="mt-1 font-['Plus_Jakarta_Sans'] text-lg font-bold">Salurkan Kepedulian Hari Ini</h3>
-                            <p class="mt-2 text-xs text-white/80 leading-relaxed">Pilih program terkurasi dan pantau perkembangan dampaknya secara transparan.</p>
-                            <button hx-get="/explore" hx-push-url="true" hx-target="body" hx-swap="outerHTML transition:true" class="mt-4 flex w-full items-center justify-center gap-2 rounded-xl bg-white py-2.5 text-xs font-bold text-[#D62828] transition hover:bg-[#fff1f1]">
-                                <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-heart">
-                                    <path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"></path>
-                                </svg> Donasi Sekarang
-                            </button>
-                        </div>
-                    </aside>
-                    <section class="space-y-6">
-                        <div class="space-y-6 pb-8">
-                            <div>
-                                <h2 class="font-['Plus_Jakarta_Sans'] text-2xl font-extrabold text-[#12355B]">Riwayat &amp; Bukti Donasi</h2>
-                                <p class="mt-1 text-xs text-[#62758A]">Setiap transaksi tersimpan dengan kuitansi resmi dan link penelusuran program.</p>
-                            </div>
-                            <div class="space-y-4">
-                                @forelse($donations as $donation)
-                                <div class="rounded-2xl border border-[#12355B]/10 bg-white p-5 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                                    <div class="space-y-1">
-                                        <span class="inline-block rounded-md bg-[#F1EEE8] px-2.5 py-0.5 text-[10px] font-bold text-[#12355B]">{{ $donation->campaign->category ?? 'Donasi' }}</span>
-                                        <h3 class="font-['Plus_Jakarta_Sans'] text-base font-bold text-[#12355B]">{{ $donation->campaign->name ?? 'Program Donasi' }}</h3>
-                                        <p class="text-xs text-[#62758A]">{{ $donation->created_at->translatedFormat('d F Y') }} • {{ $donation->payment_method ?? 'Transfer Bank' }}</p>
-                                    </div>
-                                    <div class="flex items-center justify-between sm:flex-col sm:items-end gap-2 border-t border-[#12355B]/10 sm:border-0 pt-3 sm:pt-0">
-                                        <span class="font-['Plus_Jakarta_Sans'] text-lg font-extrabold text-[#D62828]">Rp {{ number_format($donation->amount, 0, ',', '.') }}</span>
-                                        <span class="inline-flex items-center gap-1 text-xs font-bold {{ $donation->status == 'Berhasil' ? 'text-[#16A34A]' : 'text-[#F59E0B]' }}">
-                                            @if($donation->status == 'Berhasil')
-                                            <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-circle-check"><circle cx="12" cy="12" r="10"></circle><path d="m9 12 2 2 4-4"></path></svg> 
-                                            @endif
-                                            {{ $donation->status }}
-                                        </span>
-                                        @if($donation->campaign && $donation->campaign->volunteer_target > 0)
-                                        <button onclick="window.location.href='/relawan/daftar?campaign_id={{ $donation->campaign_id }}'" class="mt-2 text-[10px] font-bold text-white bg-[#12355B] hover:bg-[#0D1F35] px-3 py-1.5 rounded-full transition-colors flex items-center gap-1 w-max">
-                                            <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-user-plus"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><line x1="19" y1="8" x2="19" y2="14"></line><line x1="22" y1="11" x2="16" y2="11"></line></svg>
-                                            Jadi Relawan
-                                        </button>
-                                        @endif
-                                    </div>
-                                </div>
-                                @empty
-                                <div class="text-center py-10">
-                                    <p class="text-sm text-[#62758A]">Anda belum memiliki riwayat donasi.</p>
-                                    <button hx-get="/explore" hx-push-url="true" hx-target="body" hx-swap="outerHTML transition:true" class="mt-4 px-4 py-2 bg-[#D62828] text-white rounded-lg text-sm font-bold shadow hover:bg-[#b91e26] transition">Mulai Donasi</button>
-                                </div>
-                                @endforelse
-                            </div>
-                            
-                            <div class="mt-6">
-                                {{ $donations->links() }}
-                            </div>
-                        </div>
-                    </section>
-                </div>
+            </article>
+        @empty
+            <div class="rounded-2xl border border-[#12355B]/10 bg-white p-10 text-center shadow-sm">
+                <p class="text-sm font-semibold text-[#62758A]">Anda belum memiliki riwayat donasi.</p>
+                <a
+                    href="{{ route('explore') }}"
+                    hx-get="{{ route('explore') }}"
+                    hx-push-url="true"
+                    hx-target="body"
+                    hx-swap="outerHTML transition:true"
+                    class="mt-4 inline-flex items-center gap-2 rounded-xl bg-[#D62828] px-5 py-2.5 text-xs font-bold text-white shadow transition hover:bg-[#b91e26]"
+                >
+                    Mulai Donasi
+                </a>
             </div>
-            
-            <nav class="sticky bottom-0 z-40 flex border-t border-[#12355B]/10 bg-[#FBFAF7]/95 px-3 pb-safe pt-2 backdrop-blur lg:hidden shadow-lg">
-                <button hx-get="/dashboard" hx-push-url="true" hx-target="body" hx-swap="outerHTML transition:true" class="flex flex-1 flex-col items-center gap-1 text-[10px] font-bold text-[#8192A3] hover:text-[#D62828]"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-house"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"></path><path d="M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path></svg>Beranda</button>
-                <button hx-get="/explore" hx-push-url="true" hx-target="body" hx-swap="outerHTML transition:true" class="flex flex-1 flex-col items-center gap-1 text-[10px] font-bold text-[#8192A3] hover:text-[#D62828]"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-search"><circle cx="11" cy="11" r="8"></circle><path d="m21 21-4.3-4.3"></path></svg>Jelajah</button>
-                <button hx-get="/donate" hx-push-url="true" hx-target="body" hx-swap="outerHTML transition:true" class="-mt-5 grid h-13 w-13 place-items-center rounded-full border-4 border-[#FBFAF7] bg-[#D62828] text-white shadow-lg active:scale-95 transition-transform" aria-label="Donasi Cepat"><svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-heart"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"></path></svg></button>
-                <button hx-get="/history" hx-push-url="true" hx-target="body" hx-swap="outerHTML transition:true" class="flex flex-1 flex-col items-center gap-1 text-[10px] font-bold text-[#D62828]"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-receipt-text"><path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z"></path><path d="M14 8H8"></path><path d="M16 12H8"></path><path d="M13 16H8"></path></svg>Riwayat</button>
-                                                
-                                <button hx-get="/account" hx-push-url="true" hx-target="body" hx-swap="outerHTML transition:true" class="flex flex-1 flex-col items-center gap-1 text-[10px] font-bold text-[#8192A3] hover:text-[#D62828]"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-user-round"><circle cx="12" cy="8" r="5"></circle><path d="M20 21a8 8 0 0 0-16 0"></path></svg>Akun</button>
-            </nav>
-        </main>
+        @endforelse
     </div>
 
-
-    @include('components.desktop-donation-modal')
-</body>
-</html>
+    @if($donations->hasPages())
+        <div class="pt-2">
+            {{ $donations->links() }}
+        </div>
+    @endif
+</div>
+@endsection

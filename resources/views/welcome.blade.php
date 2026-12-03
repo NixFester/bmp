@@ -1,1007 +1,904 @@
+@php
+    $categoryMeta = function (?string $rawCategory): array {
+        $lower = strtolower((string) $rawCategory);
+        if (str_contains($lower, 'kesehatan')) {
+            return [
+                'key' => 'kesehatan',
+                'label' => 'Kesehatan',
+                'desc' => 'Layanan terapi laser dan akses kesehatan tanpa biaya.',
+                'fallbackImg' => asset('assets/program-kesehatan.png'),
+            ];
+        }
+        if (str_contains($lower, 'pendidikan')) {
+            return [
+                'key' => 'pendidikan',
+                'label' => 'Pendidikan',
+                'desc' => 'Mendampingi guru, murid, dan sekolah di wilayah yang membutuhkan.',
+                'fallbackImg' => asset('assets/program-pendidikan.png'),
+            ];
+        }
+        if (str_contains($lower, 'lingkungan')) {
+            return [
+                'key' => 'lingkungan',
+                'label' => 'Lingkungan',
+                'desc' => 'Membuka akses air bersih untuk wilayah rawan kekeringan.',
+                'fallbackImg' => asset('images/program-lingkungan.webp'),
+            ];
+        }
+        return [
+            'key' => 'sosial',
+            'label' => 'Sosial & Kemanusiaan',
+            'desc' => 'Takjil, dapur umum, dan bantuan tanggap bencana.',
+            'fallbackImg' => asset('assets/program-sosial.jpeg'),
+        ];
+    };
+
+    $galleryDocs = ($galleries ?? collect())->map(function ($g) {
+        $img = $g->image;
+        $url = str_starts_with($img, '/') ? asset(ltrim($img, '/')) : asset($img);
+        return [
+            'id' => 'gal-' . $g->id,
+            'caption' => $g->title . ($g->description ? ' — ' . \Illuminate\Support\Str::limit($g->description, 80) : ''),
+            'date' => optional($g->created_at)->toIso8601String() ?? now()->toIso8601String(),
+            'imageUrl' => $url,
+            'imageAlt' => $g->title,
+            'category' => strtolower((string) $g->category),
+        ];
+    });
+
+    $publicPrograms = ($campaigns ?? collect())->map(function ($campaign) use ($categoryMeta, $galleryDocs) {
+        $meta = $categoryMeta($campaign->category);
+        $raised = (int) ($campaign->donations_sum_amount ?? $campaign->donations->where('status', 'Berhasil')->sum('amount'));
+        $target = max((int) ($campaign->nominal ?? 0), 1);
+        $progress = min(100, (int) round(($raised / $target) * 100));
+
+        $imageUrl = $meta['fallbackImg'];
+        if (!empty($campaign->image)) {
+            $imageUrl = \Illuminate\Support\Str::startsWith($campaign->image, ['http://', 'https://', '/'])
+                ? $campaign->image
+                : (\Illuminate\Support\Str::startsWith($campaign->image, 'images/')
+                    ? asset($campaign->image)
+                    : asset('storage/' . $campaign->image));
+        }
+
+        $matchedDocs = $galleryDocs->filter(function ($doc) use ($meta) {
+            return str_contains($doc['category'], $meta['key']);
+        })->values();
+
+        if ($matchedDocs->isEmpty()) {
+            $matchedDocs = collect([[
+                'id' => $campaign->id . '-cover',
+                'caption' => 'Dokumentasi utama kegiatan program ' . $campaign->name . '.',
+                'date' => optional($campaign->updated_at ?? $campaign->created_at)->toIso8601String() ?? now()->toIso8601String(),
+                'imageUrl' => $imageUrl,
+                'imageAlt' => $campaign->name,
+            ]]);
+        }
+
+        $donors = $campaign->donations->take(5)->map(function ($donation) {
+            return [
+                'id' => (string) $donation->id,
+                'name' => $donation->user->name ?? 'Hamba Allah',
+                'amount' => (int) $donation->amount,
+                'date' => optional($donation->created_at)->toIso8601String() ?? now()->toIso8601String(),
+            ];
+        })->values();
+
+        return [
+            'id' => (string) $campaign->id,
+            'title' => $campaign->name,
+            'badge' => $campaign->label ?: 'Program Utama',
+            'category' => $meta['key'],
+            'categoryLabel' => $campaign->category ?: $meta['label'],
+            'shortDesc' => $meta['desc'],
+            'description' => $campaign->description ?: $meta['desc'],
+            'imageUrl' => $imageUrl,
+            'raisedAmount' => $raised,
+            'targetAmount' => $target,
+            'progress' => $progress,
+            'documentation' => $matchedDocs->all(),
+            'donors' => $donors->all(),
+        ];
+    })->values();
+
+    $donationCampaignMap = ($allCampaigns ?? $campaigns ?? collect())->map(function ($c) {
+        return [
+            'id' => $c->id,
+            'name' => $c->name,
+            'category' => $c->category ?? 'Sosial & Kemanusiaan',
+        ];
+    })->values();
+
+    $legalDocuments = [
+        [
+            'title' => 'Akta & Pengesahan Kemenkumham',
+            'description' => 'Legalitas pendirian Yayasan Bakti Merah Putih yang terdaftar resmi sesuai peraturan perundang-undangan.',
+            'badge' => 'Dokumen Resmi',
+            'status' => 'Ringkasan legal tersedia',
+        ],
+        [
+            'title' => 'NPWP & NIB Yayasan',
+            'description' => 'Identitas perpajakan dan perizinan berusaha lembaga sosial non-profit untuk akuntabilitas penuh.',
+            'badge' => 'Dokumen Resmi',
+            'status' => 'Ringkasan legal tersedia',
+        ],
+        [
+            'title' => 'Laporan Transparansi & PUB',
+            'description' => 'Rekap penyaluran dana dan dokumentasi berkala yang dapat ditinjau oleh seluruh donatur.',
+            'badge' => 'Dokumen Resmi',
+            'status' => 'Pratinjau tersedia',
+            'href' => route('laporan'),
+        ],
+    ];
+@endphp
 <!DOCTYPE html>
 <html lang="id">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="color-scheme" content="light dark">
-    <title>Bakti Merah Putih</title>
-
-    <!-- Google Fonts -->
+    <title>Bakti Merah Putih — Gerakan Sosial Terverifikasi</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
-    
-    <!-- Tailwind CSS (CDN for rapid prototyping) -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
     <script src="https://cdn.tailwindcss.com"></script>
     <script>
         tailwind.config = {
             theme: {
                 extend: {
-                    colors: {
-                        primary: '#D62828',
-                        secondary: '#12355B'
-                    },
                     fontFamily: {
                         sans: ['Inter', 'sans-serif'],
+                        display: ['Plus Jakarta Sans', 'sans-serif'],
                         heading: ['Plus Jakarta Sans', 'sans-serif'],
                     }
                 }
             }
         }
     </script>
-    
     <style>
-        .css-uwf2km {position: relative; flex: 1 0 0; display: flex; flex-direction: column;}
-        .css-fou3uo {min-height: 100vh; width: 100%;}
+        html {
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+            background: #fbfaf7;
+            scroll-behavior: smooth;
+        }
+        body {
+            font-family: "Inter", sans-serif;
+            background: #fbfaf7;
+        }
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
     </style>
 </head>
-<body>
-    <div id="container">
-        <div class="css-uwf2km css-fou3uo tailwind">
-            <div class="min-h-screen bg-[#FBFAF7] text-[#1B1B1B] antialiased selection:bg-[#D62828] selection:text-white" style="font-family: Inter, sans-serif;">
-                
-                <header class="fixed top-0 inset-x-0 z-50 transition-all duration-300 bg-transparent" style="height: 88px;">
-                    <div class="absolute top-0 inset-x-0 h-[3px] transition-opacity duration-300 opacity-100" style="background: linear-gradient(90deg, rgb(214, 40, 40), rgb(214, 40, 40) 50%, rgb(255, 255, 255) 50%);"></div>
-                    <div class="max-w-[1280px] mx-auto px-6 h-full flex items-center justify-between gap-6">
-                        <a href="#" class="shrink-0 block">
-                            <img src="/images/logo.webp" alt="Bakti Merah Putih" class="h-14 w-auto object-contain transition-opacity duration-300">
-                        </a>
-                        <nav class="hidden xl:flex items-center gap-0.5">
-                            <button onclick="window.location.href='/donasi'" class="relative px-3 py-2 text-[13px] font-semibold transition-colors duration-150 text-[#D62828] text-white/80 hover:text-white">
-                                Beranda
-                                <span class="absolute left-1/2 -translate-x-1/2 -bottom-0.5 w-1.5 h-1.5 rounded-full bg-[#D62828]" style="transform: none; transform-origin: 50% 50% 0px; opacity: 1;"></span>
-                            </button>
-                            <button onclick="window.location.href='/tentang-kami'" class="relative px-3 py-2 text-[13px] font-semibold transition-colors duration-150 text-white/80 hover:text-white">Tentang Kami</button>
-                            <button onclick="window.location.href='/program'" class="relative px-3 py-2 text-[13px] font-semibold transition-colors duration-150 text-white/80 hover:text-white">Program</button>
-                            <button onclick="window.location.href='/donasi'" class="relative px-3 py-2 text-[13px] font-semibold transition-colors duration-150 text-white/80 hover:text-white">Donasi</button>
-                            <button onclick="window.location.href='/laporan'" class="relative px-3 py-2 text-[13px] font-semibold transition-colors duration-150 text-[#5B5B5B] hover:text-[#12355B] text-white/80 hover:text-white">Laporan</button>
-                            <button onclick="window.location.href='/artikel'" class="relative px-3 py-2 text-[13px] font-semibold transition-colors duration-150 text-[#5B5B5B] hover:text-[#12355B] text-white/80 hover:text-white">Artikel</button>
-                            <button onclick="window.location.href='/galeri'" class="relative px-3 py-2 text-[13px] font-semibold transition-colors duration-150 text-[#5B5B5B] hover:text-[#12355B] text-white/80 hover:text-white">Galeri</button>
-                            <button onclick="window.location.href='/relawan'" class="relative px-3 py-2 text-[13px] font-semibold transition-colors duration-150 text-[#5B5B5B] hover:text-[#12355B] text-white/80 hover:text-white">Relawan</button>
-                            <button onclick="window.location.href='/kontak'" class="relative px-3 py-2 text-[13px] font-semibold transition-colors duration-150 text-[#5B5B5B] hover:text-[#12355B] text-white/80 hover:text-white">Kontak</button>
-                        </nav>
-                        <div class="flex items-center gap-3">
-                            <button class="hidden sm:inline-flex items-center gap-2 px-5 py-2.5 bg-[#D62828] text-white rounded-full text-[13px] font-bold hover:bg-[#B91C1C] transition-all duration-200 shadow-[0_8px_20px_-8px_rgba(214,40,40,0.7)] hover:shadow-[0_10px_26px_-8px_rgba(214,40,40,0.85)] hover:-translate-y-0.5" onclick="window.location.href='/register'">
-                                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-user-plus w-4 h-4 shrink-0"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><line x1="19" x2="19" y1="8" y2="14"/><line x1="22" x2="16" y1="11" y2="11"/></svg>
-                                Daftar Sekarang
-                            </button>
-                            <button onclick="toggleMobileMenu()" class="xl:hidden p-2.5 rounded-xl hover:bg-black/5 transition-colors" style="color: white;">
-                                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-menu w-5 h-5"><line x1="4" x2="20" y1="12" y2="12"></line><line x1="4" x2="20" y1="6" y2="6"></line><line x1="4" x2="20" y1="18" y2="18"></line></svg>
-                            </button>
-                        </div>
-                    </div>
-                </header>
-<!-- Mobile Menu -->
-<div id="mobileMenu" class="fixed inset-0 z-[100] bg-white hidden flex-col">
-    <div class="flex items-center justify-between p-6 border-b border-gray-100">
-        <a href="/" class="shrink-0 block">
-            <img src="/images/logo2.webp" alt="Bakti Merah Putih" class="h-14 w-auto object-contain">
-        </a>
-        <button onclick="toggleMobileMenu()" class="p-2.5 rounded-xl hover:bg-black/5 transition-colors text-[#1B1B1B]">
-            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-6 h-6"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
-        </button>
-    </div>
-    <nav class="flex flex-col p-6 gap-4 overflow-y-auto">
-        <a href="/" class="text-lg font-semibold {{ request()->is('/') ? 'text-[#D62828]' : 'text-[#1B1B1B]' }}">Beranda</a>
-        <a href="/tentang-kami" class="text-lg font-semibold {{ request()->is('tentang-kami') ? 'text-[#D62828]' : 'text-[#1B1B1B]' }}">Tentang Kami</a>
-        <a href="/program" class="text-lg font-semibold {{ request()->is('program*') ? 'text-[#D62828]' : 'text-[#1B1B1B]' }}">Program</a>
-        <a href="/donasi" class="text-lg font-semibold {{ request()->is('donasi*') ? 'text-[#D62828]' : 'text-[#1B1B1B]' }}">Donasi</a>
-        <a href="/laporan" class="text-lg font-semibold {{ request()->is('laporan*') ? 'text-[#D62828]' : 'text-[#1B1B1B]' }}">Laporan</a>
-        <a href="/artikel" class="text-lg font-semibold {{ request()->is('artikel*') ? 'text-[#D62828]' : 'text-[#1B1B1B]' }}">Artikel</a>
-        <a href="/galeri" class="text-lg font-semibold {{ request()->is('galeri') ? 'text-[#D62828]' : 'text-[#1B1B1B]' }}">Galeri</a>
-        <a href="/relawan" class="text-lg font-semibold {{ request()->is('relawan*') ? 'text-[#D62828]' : 'text-[#1B1B1B]' }}">Relawan</a>
-        <a href="/kontak" class="text-lg font-semibold {{ request()->is('kontak') ? 'text-[#D62828]' : 'text-[#1B1B1B]' }}">Kontak</a>
-        <div class="mt-4 pt-4 border-t border-gray-100">
-            <a href="/register" class="flex items-center justify-center gap-2 w-full px-5 py-3 bg-[#D62828] text-white rounded-xl text-[15px] font-bold hover:bg-[#B91C1C] transition-all">
-                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-user-plus w-4 h-4"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><line x1="19" x2="19" y1="8" y2="14"/><line x1="22" x2="16" y1="11" y2="11"/></svg>
-                Daftar Sekarang
-            </a>
-        </div>
-    </nav>
-</div>
-
-                <section class="relative overflow-hidden flex items-center min-h-screen lg:min-h-[max(100vh,760px)] pt-20 lg:pt-0">
-                    <div class="absolute inset-0 bg-[#0a1f3a]">
-                        <img src="/images/hero1.webp" alt="Bakti Merah Putih Hero 1" class="hero-bg-slide absolute inset-0 w-full h-full object-cover object-center transition-opacity duration-1000" style="opacity: 0.62;">
-                        <img src="/images/hero2.webp" alt="Bakti Merah Putih Hero 2" class="hero-bg-slide absolute inset-0 w-full h-full object-cover object-center transition-opacity duration-1000" style="opacity: 0;">
-                        <img src="/images/hero3.webp" alt="Bakti Merah Putih Hero 3" class="hero-bg-slide absolute inset-0 w-full h-full object-cover object-center transition-opacity duration-1000" style="opacity: 0;">
-                        <div class="absolute inset-0 bg-gradient-to-r from-[#0D2137] via-[#0D2137]/85 to-[#0D2137]/25"></div>
-                        <div class="absolute inset-0 bg-gradient-to-t from-[#0D2137] via-transparent to-[#0D2137]/40"></div>
-                        <div class="absolute inset-0 opacity-[0.05] pointer-events-none" style="background-image: radial-gradient(circle, white 1px, transparent 1px); background-size: 22px 22px;"></div>
-                        <div class="absolute bottom-8 right-8 flex items-center gap-2 z-10">
-                            <button class="hero-indicator rounded-full transition-all duration-300 w-7 h-2 bg-white"></button>
-                            <button class="hero-indicator rounded-full transition-all duration-300 w-2 h-2 bg-white/40 hover:bg-white/70"></button>
-                            <button class="hero-indicator rounded-full transition-all duration-300 w-2 h-2 bg-white/40 hover:bg-white/70"></button>
-                        </div>
-                    </div>
-                    <div class="relative max-w-[1280px] mx-auto px-6 w-full pt-28 pb-24">
-                        <div class="grid lg:grid-cols-[1fr_380px] gap-16 items-center">
-                            <div>
-                                <div class="inline-flex items-center gap-2.5 px-4 py-2 rounded-full border border-white/20 bg-white/[0.08] backdrop-blur-md text-white/90 text-[13px] font-semibold mb-8" style="opacity: 1; transform: none;">
-                                    <div class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></div>
-                                    Yayasan Sosial &amp; Kemanusiaan — Est. 2015
-                                </div>
-                                <h1 class="text-4xl sm:text-5xl md:text-6xl xl:text-[76px] font-extrabold text-white leading-[1.03] tracking-[-0.02em] mb-7" style="font-family: 'Plus Jakarta Sans', sans-serif; opacity: 1; transform: none;">
-                                    Bersama Menebar<br>
-                                    <span class="relative inline-block text-transparent bg-clip-text bg-gradient-to-r from-red-400 to-rose-300">
-                                        Kebaikan
-                                        <svg class="absolute -bottom-2 left-0 w-full" height="10" viewBox="0 0 200 10" preserveAspectRatio="none"><path d="M2 7 Q 60 2 100 6 T 198 5" stroke="#D62828" stroke-width="3" fill="none" stroke-linecap="round" opacity="0.8"></path></svg>
-                                    </span> 
-                                    untuk<br>Indonesia.
-                                </h1>
-                                <p class="text-white/75 text-lg leading-relaxed max-w-xl mb-10" style="opacity: 1; transform: none;">
-                                    Bakti Merah Putih bergerak di bidang pendidikan, kesehatan, lingkungan, dan kemanusiaan untuk menghadirkan perubahan nyata bagi jutaan masyarakat di seluruh pelosok Indonesia.
-                                </p>
-                                <div class="flex flex-col sm:flex-row flex-wrap gap-4" style="opacity: 1; transform: none;">
-                                    <button onclick="window.location.href='/donasi'" class="w-full sm:w-auto justify-center group inline-flex items-center gap-2.5 px-8 py-4 bg-[#D62828] text-white rounded-full font-extrabold text-[15px] hover:bg-[#B91C1C] transition-all shadow-[0_18px_40px_-12px_rgba(214,40,40,0.8)] hover:-translate-y-0.5">
-                                        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-heart w-4 h-4 fill-white"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"></path></svg> 
-                                        Donasi Sekarang
-                                        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-arrow-right w-4 h-4 group-hover:translate-x-1 transition-transform"><path d="M5 12h14"></path><path d="m12 5 7 7-7 7"></path></svg>
-                                    </button>
-                                    <button onclick="window.location.href='/program'" class="w-full sm:w-auto justify-center inline-flex items-center gap-2 px-8 py-4 bg-white/10 backdrop-blur-md border border-white/25 text-white rounded-full font-bold text-[15px] hover:bg-white/20 transition-all">
-                                        Lihat Program 
-                                        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-chevron-right w-4 h-4"><path d="m9 18 6-6-6-6"></path></svg>
-                                    </button>
-                                </div>
-                                <div class="flex flex-wrap items-center gap-x-6 gap-y-2 mt-10" style="opacity: 1;">
-                                    <span class="flex items-center gap-1.5 text-white/60 text-xs font-medium">
-                                        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-circle-check-big w-3.5 h-3.5 text-emerald-400"><path d="M21.801 10A10 10 0 1 1 17 3.335"></path><path d="m9 11 3 3L22 4"></path></svg> 
-                                        Terverifikasi Kemenkumham
-                                    </span>
-                                    <span class="flex items-center gap-1.5 text-white/60 text-xs font-medium">
-                                        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-circle-check-big w-3.5 h-3.5 text-emerald-400"><path d="M21.801 10A10 10 0 1 1 17 3.335"></path><path d="m9 11 3 3L22 4"></path></svg> 
-                                        Laporan Audit Terbuka
-                                    </span>
-                                    <span class="flex items-center gap-1.5 text-white/60 text-xs font-medium">
-                                        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-circle-check-big w-3.5 h-3.5 text-emerald-400"><path d="M21.801 10A10 10 0 1 1 17 3.335"></path><path d="m9 11 3 3L22 4"></path></svg> 
-                                        Donasi Real-time
-                                    </span>
-                                </div>
-                            </div>
-                            <div class="block w-full mt-12 lg:mt-0" style="opacity: 1; transform: none;">
-                                <div class="rounded-[28px] p-7 border border-white/15 shadow-[0_30px_60px_-20px_rgba(0,0,0,0.5)]" style="background: rgba(255, 255, 255, 0.08); backdrop-filter: blur(24px);">
-                                    <div class="flex items-center gap-2 mb-6">
-                                        <div class="w-7 h-7 rounded-lg bg-amber-400/20 flex items-center justify-center">
-                                            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-star w-4 h-4 text-amber-400 fill-amber-400"><path d="M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.123 2.123 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.736 3.638a2.123 2.123 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-2.428a2.122 2.122 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.122 2.122 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.122 2.122 0 0 0 1.597-1.16z"></path></svg>
-                                        </div>
-                                        <span class="text-white font-bold text-sm" style="font-family: 'Plus Jakarta Sans', sans-serif;">Dampak Kebaikan Kita</span>
-                                    </div>
-                                    <div class="space-y-3">
-                                        <div class="flex items-center gap-4 rounded-2xl p-2 -mx-2 hover:bg-white/5 transition-colors">
-                                            <div class="w-11 h-11 rounded-2xl flex items-center justify-center flex-shrink-0" style="background: rgba(214, 40, 40, 0.12);">
-                                                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-wallet w-5 h-5" style="color: rgb(214, 40, 40);"><path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"></path><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"></path></svg>
-                                            </div>
-                                            <div>
-                                                <div class="text-white font-extrabold text-lg lg:text-xl leading-tight" style="font-family: 'Plus Jakarta Sans', sans-serif;">Rp 12,85 M</div>
-                                                <div class="text-white/55 text-xs font-medium">Total Donasi</div>
-                                            </div>
-                                        </div>
-                                        <div class="flex items-center gap-4 rounded-2xl p-2 -mx-2 hover:bg-white/5 transition-colors">
-                                            <div class="w-11 h-11 rounded-2xl flex items-center justify-center flex-shrink-0" style="background: rgba(37, 99, 235, 0.14);">
-                                                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-users w-5 h-5" style="color: rgb(37, 99, 235);"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M22 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
-                                            </div>
-                                            <div>
-                                                <div class="text-white font-extrabold text-lg lg:text-xl leading-tight" style="font-family: 'Plus Jakarta Sans', sans-serif;">12.500+</div>
-                                                <div class="text-white/55 text-xs font-medium">Penerima Manfaat</div>
-                                            </div>
-                                        </div>
-                                        <div class="flex items-center gap-4 rounded-2xl p-2 -mx-2 hover:bg-white/5 transition-colors">
-                                            <div class="w-11 h-11 rounded-2xl flex items-center justify-center flex-shrink-0" style="background: rgba(22, 163, 74, 0.14);">
-                                                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-book-open w-5 h-5" style="color: rgb(22, 163, 74);"><path d="M12 7v14"></path><path d="M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z"></path></svg>
-                                            </div>
-                                            <div>
-                                                <div class="text-white font-extrabold text-lg lg:text-xl leading-tight" style="font-family: 'Plus Jakarta Sans', sans-serif;">78</div>
-                                                <div class="text-white/55 text-xs font-medium">Program Aktif</div>
-                                            </div>
-                                        </div>
-                                        <div class="flex items-center gap-4 rounded-2xl p-2 -mx-2 hover:bg-white/5 transition-colors">
-                                            <div class="w-11 h-11 rounded-2xl flex items-center justify-center flex-shrink-0" style="background: rgba(245, 158, 11, 0.16);">
-                                                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-hand-heart w-5 h-5" style="color: rgb(245, 158, 11);"><path d="M11 14h2a2 2 0 1 0 0-4h-3c-.6 0-1.1.2-1.4.6L3 16"></path><path d="m7 20 1.6-1.4c.3-.4.8-.6 1.4-.6h4c1.1 0 2.1-.4 2.8-1.2l4.6-4.4a2 2 0 0 0-2.75-2.91l-4.2 3.9"></path><path d="m2 15 6 6"></path><path d="M19.5 8.5c.7-.7 1.5-1.6 1.5-2.7A2.73 2.73 0 0 0 16 4a2.78 2.78 0 0 0-5 1.8c0 1.2.8 2 1.5 2.8L16 12Z"></path></svg>
-                                            </div>
-                                            <div>
-                                                <div class="text-white font-extrabold text-lg lg:text-xl leading-tight" style="font-family: 'Plus Jakarta Sans', sans-serif;">5.000+</div>
-                                                <div class="text-white/55 text-xs font-medium">Donatur Setia</div>
-                                            </div>
-                                        </div>
-                                    </div>
-                                    <div class="my-6 h-px bg-white/10"></div>
-                                    <div class="bg-white/[0.07] rounded-2xl p-4 border border-white/10">
-                                        <p class="text-emerald-400 text-[11px] mb-1.5 font-bold flex items-center gap-1.5">
-                                            <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span> Update terbaru
-                                        </p>
-                                        <p class="text-white text-sm font-semibold leading-snug">"Relawan kami baru saja menyelesaikan distribusi ke 120 keluarga terdampak banjir di Kalimantan Selatan."</p>
-                                        <p class="text-white/45 text-[11px] mt-2">— 2 jam lalu · Tim Lapangan</p>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </section>
-
-                <section class="relative bg-[#FBFAF7] py-16">
-                    <div class="max-w-[1280px] mx-auto px-6">
-                        <div class="rounded-[28px] bg-white ring-1 ring-black/[0.05] shadow-[0_20px_50px_-30px_rgba(13,33,55,0.35)] overflow-hidden">
-                            <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 divide-x divide-y lg:divide-y-0 divide-black/[0.06]">
-                                <div class="flex flex-col items-center text-center px-6 py-8 group hover:bg-[#FBFAF7] transition-colors" style="opacity: 1; transform: none;">
-                                    <div class="w-14 h-14 rounded-2xl flex items-center justify-center mb-4 group-hover:scale-110 group-hover:-rotate-3 transition-transform duration-300" style="background: rgb(254, 242, 242);">
-                                        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-users w-6 h-6" style="color: rgb(214, 40, 40);"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M22 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
-                                    </div>
-                                    <div class="text-[30px] font-extrabold text-[#12355B] leading-none mb-1.5" style="font-family: 'Plus Jakarta Sans', sans-serif;">12.500+</div>
-                                    <div class="text-xs text-[#8A8A8A] font-semibold">Penerima Manfaat</div>
-                                </div>
-                                <div class="flex flex-col items-center text-center px-6 py-8 group hover:bg-[#FBFAF7] transition-colors" style="opacity: 1; transform: none;">
-                                    <div class="w-14 h-14 rounded-2xl flex items-center justify-center mb-4 group-hover:scale-110 group-hover:-rotate-3 transition-transform duration-300" style="background: rgb(239, 246, 255);">
-                                        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-award w-6 h-6" style="color: rgb(29, 78, 216);"><path d="m15.477 12.89 1.515 8.526a.5.5 0 0 1-.81.47l-3.58-2.687a1 1 0 0 0-1.197 0l-3.586 2.686a.5.5 0 0 1-.81-.469l1.514-8.526"></path><circle cx="12" cy="8" r="6"></circle></svg>
-                                    </div>
-                                    <div class="text-[30px] font-extrabold text-[#12355B] leading-none mb-1.5" style="font-family: 'Plus Jakarta Sans', sans-serif;">350+</div>
-                                    <div class="text-xs text-[#8A8A8A] font-semibold">Program Sosial</div>
-                                </div>
-                                <div class="flex flex-col items-center text-center px-6 py-8 group hover:bg-[#FBFAF7] transition-colors" style="opacity: 1; transform: none;">
-                                    <div class="w-14 h-14 rounded-2xl flex items-center justify-center mb-4 group-hover:scale-110 group-hover:-rotate-3 transition-transform duration-300" style="background: rgb(240, 253, 244);">
-                                        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-map-pin w-6 h-6" style="color: rgb(22, 163, 74);"><path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0"></path><circle cx="12" cy="10" r="3"></circle></svg>
-                                    </div>
-                                    <div class="text-[30px] font-extrabold text-[#12355B] leading-none mb-1.5" style="font-family: 'Plus Jakarta Sans', sans-serif;">28</div>
-                                    <div class="text-xs text-[#8A8A8A] font-semibold whitespace-nowrap lg:whitespace-normal">Provinsi</div>
-                                </div>
-                                <div class="flex flex-col items-center text-center px-6 py-8 group hover:bg-[#FBFAF7] transition-colors" style="opacity: 1; transform: none;">
-                                    <div class="w-14 h-14 rounded-2xl flex items-center justify-center mb-4 group-hover:scale-110 group-hover:-rotate-3 transition-transform duration-300" style="background: rgb(254, 242, 242);">
-                                        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-heart w-6 h-6" style="color: rgb(214, 40, 40);"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"></path></svg>
-                                    </div>
-                                    <div class="text-[30px] font-extrabold text-[#12355B] leading-none mb-1.5" style="font-family: 'Plus Jakarta Sans', sans-serif;">5.000+</div>
-                                    <div class="text-xs text-[#8A8A8A] font-semibold">Donatur</div>
-                                </div>
-                                <div class="flex flex-col items-center text-center px-6 py-8 group hover:bg-[#FBFAF7] transition-colors" style="opacity: 1; transform: none;">
-                                    <div class="w-14 h-14 rounded-2xl flex items-center justify-center mb-4 group-hover:scale-110 group-hover:-rotate-3 transition-transform duration-300" style="background: rgb(255, 251, 235);">
-                                        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-users w-6 h-6" style="color: rgb(217, 119, 6);"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M22 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
-                                    </div>
-                                    <div class="text-[30px] font-extrabold text-[#12355B] leading-none mb-1.5" style="font-family: 'Plus Jakarta Sans', sans-serif;">700+</div>
-                                    <div class="text-xs text-[#8A8A8A] font-semibold">Relawan Aktif</div>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </section>
-
-                <section class="bg-[#FBFAF7] py-16 md:py-24">
-                    <div class="max-w-[1280px] mx-auto px-6">
-                        <div class="flex items-end justify-between mb-12">
-                            <div>
-                                <span class="inline-flex items-center gap-2.5 mb-5 ">
-                                    <span class="h-px w-7" style="background: rgb(214, 40, 40);"></span>
-                                    <span class="text-[11px] font-extrabold tracking-[0.22em] uppercase" style="color: rgb(214, 40, 40);">Program Kami</span>
-                                </span>
-                                <h2 class="text-3xl sm:text-4xl lg:text-[52px] font-extrabold text-[#12355B] leading-[1.05] tracking-[-0.02em]" style="font-family: 'Plus Jakarta Sans', sans-serif;">Bersama Hadirkan<br>Perubahan Nyata</h2>
-                            </div>
-                            <button onclick="window.location.href='/program'" class="hidden md:inline-flex items-center gap-2 px-5 py-3 border border-[#12355B]/20 text-[#12355B] rounded-full text-[13px] font-bold hover:bg-[#12355B] hover:text-white hover:border-[#12355B] transition-all duration-200">
-                                Lihat Semua Program <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-arrow-right w-4 h-4"><path d="M5 12h14"></path><path d="m12 5 7 7-7 7"></path></svg>
-                            </button>
-                        </div>
-                        <div class="mb-8 flex flex-col md:flex-row gap-4 justify-between items-center">
-                            <div class="w-full md:w-1/3 relative">
-                                <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-search absolute left-4 top-1/2 -translate-y-1/2 text-[#8192A3]">
-                                    <circle cx="11" cy="11" r="8"></circle>
-                                    <path d="m21 21-4.3-4.3"></path>
-                                </svg>
-                                <input type="text" id="welcomeSearchInput" placeholder="Cari program donasi..." class="w-full rounded-2xl border border-[#12355B]/15 bg-white py-3 pl-11 pr-4 text-sm outline-none focus:border-[#D62828] focus:ring-1 focus:ring-[#D62828] shadow-sm">
-                            </div>
-                            <div class="flex flex-wrap gap-2 justify-center">
-                                <button id="welcomeAllBtn" data-category="all" class="px-4 py-2 rounded-full text-xs font-bold transition-all bg-[#D62828] text-white border border-[#D62828]">Semua</button>
-                                <button data-category="Kesehatan" class="welcome-category-btn px-4 py-2 rounded-full border border-[#12355B]/15 text-[#12355B] text-xs font-bold transition-all hover:bg-[#12355B]/5">Kesehatan</button>
-                                <button data-category="Pendidikan" class="welcome-category-btn px-4 py-2 rounded-full border border-[#12355B]/15 text-[#12355B] text-xs font-bold transition-all hover:bg-[#12355B]/5">Pendidikan</button>
-                                <button data-category="Sosial & Kemanusiaan" class="welcome-category-btn px-4 py-2 rounded-full border border-[#12355B]/15 text-[#12355B] text-xs font-bold transition-all hover:bg-[#12355B]/5">Sosial & Kemanusiaan</button>
-                                <button data-category="Lingkungan" class="welcome-category-btn px-4 py-2 rounded-full border border-[#12355B]/15 text-[#12355B] text-xs font-bold transition-all hover:bg-[#12355B]/5">Lingkungan</button>
-                                <button data-category="Fasilitas Ibadah" class="welcome-category-btn px-4 py-2 rounded-full border border-[#12355B]/15 text-[#12355B] text-xs font-bold transition-all hover:bg-[#12355B]/5">Fasilitas Ibadah</button>
-                            </div>
-                        </div>
-                        <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-6" id="programContainer">
-                            <div onclick="window.location.href='/program/bakti-guru'" class="group bg-white rounded-[24px] overflow-hidden ring-1 ring-black/[0.05] hover:ring-black/[0.1] shadow-[0_10px_30px_-18px_rgba(13,33,55,0.3)] hover:shadow-[0_28px_50px_-24px_rgba(13,33,55,0.45)] hover:-translate-y-1.5 transition-all duration-400 cursor-pointer flex flex-col" style="opacity: 1; transform: none;">
-                                <div class="relative h-52 bg-gray-200 overflow-hidden">
-                                    <img src="https://images.unsplash.com/photo-1632215861513-130b66fe97f4?w=720&h=480&fit=crop&auto=format" alt="Seorang guru perempuan mendampingi murid-murid sekolah dasar di ruang kelas pedesaan" class="w-full h-full object-cover group-hover:scale-[1.08] transition-transform duration-700">
-                                    <div class="absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-transparent"></div>
-                                    <div class="absolute top-4 left-4"><span class="px-3 py-1.5 rounded-full text-[11px] font-extrabold backdrop-blur-sm" style="background: rgb(239, 246, 255); color: rgb(29, 78, 216);">Pendidikan</span></div>
-                                    <div class="absolute -bottom-5 left-6 w-11 h-11 rounded-2xl bg-white flex items-center justify-center shadow-lg ring-1 ring-black/5" style="color: rgb(29, 78, 216);">
-                                        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-book-open w-5 h-5"><path d="M12 7v14"></path><path d="M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z"></path></svg>
-                                    </div>
-                                </div>
-                                <div class="p-6 pt-8 flex flex-col flex-1">
-                                    <h3 class="font-extrabold text-[#12355B] text-lg mb-2" style="font-family: 'Plus Jakarta Sans', sans-serif;">Bakti Guru</h3>
-                                    <p class="text-sm text-[#666] leading-relaxed mb-4 flex-1">Melatih dan mendampingi guru-guru di wilayah 3T agar mampu menghadirkan pendidikan berkualitas bagi generasi penerus bangsa.</p>
-                                    <div class="flex items-center justify-between pt-4 border-t border-black/[0.06]">
-                                        <span class="text-xs font-bold text-[#8A8A8A]">1.200 guru didampingi</span>
-                                        <button class="flex items-center gap-1 text-xs font-bold transition-all duration-200 group-hover:gap-2" style="color: rgb(29, 78, 216);">Selengkapnya <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-chevron-right w-3.5 h-3.5"><path d="m9 18 6-6-6-6"></path></svg></button>
-                                    </div>
-                                </div>
-                            </div>
-                            <div onclick="window.location.href='/program/bakti-pendidikan'" class="group bg-white rounded-[24px] overflow-hidden ring-1 ring-black/[0.05] hover:ring-black/[0.1] shadow-[0_10px_30px_-18px_rgba(13,33,55,0.3)] hover:shadow-[0_28px_50px_-24px_rgba(13,33,55,0.45)] hover:-translate-y-1.5 transition-all duration-400 cursor-pointer flex flex-col" style="opacity: 1; transform: none;">
-                                <div class="relative h-52 bg-gray-200 overflow-hidden">
-                                    <img src="https://images.unsplash.com/photo-1636202339022-7d67f7447e3a?w=720&h=480&fit=crop&auto=format" alt="Anak-anak belajar bersama di kelas dengan penuh semangat" class="w-full h-full object-cover group-hover:scale-[1.08] transition-transform duration-700">
-                                    <div class="absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-transparent"></div>
-                                    <div class="absolute top-4 left-4"><span class="px-3 py-1.5 rounded-full text-[11px] font-extrabold backdrop-blur-sm" style="background: rgb(254, 242, 242); color: rgb(214, 40, 40);">Beasiswa</span></div>
-                                    <div class="absolute -bottom-5 left-6 w-11 h-11 rounded-2xl bg-white flex items-center justify-center shadow-lg ring-1 ring-black/5" style="color: rgb(214, 40, 40);">
-                                        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-graduation-cap w-5 h-5"><path d="M21.42 10.922a1 1 0 0 0-.019-1.838L12.83 5.18a2 2 0 0 0-1.66 0L2.6 9.08a1 1 0 0 0 0 1.832l8.57 3.908a2 2 0 0 0 1.66 0z"></path><path d="M22 10v6"></path><path d="M6 12.5V16a6 3 0 0 0 12 0v-3.5"></path></svg>
-                                    </div>
-                                </div>
-                                <div class="p-6 pt-8 flex flex-col flex-1">
-                                    <h3 class="font-extrabold text-[#12355B] text-lg mb-2" style="font-family: 'Plus Jakarta Sans', sans-serif;">Bakti Pendidikan</h3>
-                                    <p class="text-sm text-[#666] leading-relaxed mb-4 flex-1">Memberikan beasiswa penuh dan perlengkapan belajar bagi anak-anak dari keluarga prasejahtera di seluruh kepulauan Indonesia.</p>
-                                    <div class="flex items-center justify-between pt-4 border-t border-black/[0.06]">
-                                        <span class="text-xs font-bold text-[#8A8A8A]">4.500 beasiswa aktif</span>
-                                        <button class="flex items-center gap-1 text-xs font-bold transition-all duration-200 group-hover:gap-2" style="color: rgb(214, 40, 40);">Selengkapnya <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-chevron-right w-3.5 h-3.5"><path d="m9 18 6-6-6-6"></path></svg></button>
-                                    </div>
-                                </div>
-                            </div>
-                            <div onclick="window.location.href='/program/bakti-lingkungan'" class="group bg-white rounded-[24px] overflow-hidden ring-1 ring-black/[0.05] hover:ring-black/[0.1] shadow-[0_10px_30px_-18px_rgba(13,33,55,0.3)] hover:shadow-[0_28px_50px_-24px_rgba(13,33,55,0.45)] hover:-translate-y-1.5 transition-all duration-400 cursor-pointer flex flex-col" style="opacity: 1; transform: none;">
-                                <div class="relative h-52 bg-gray-200 overflow-hidden">
-                                    <img src="https://images.unsplash.com/photo-1763856957026-a74ab4f05891?w=720&h=480&fit=crop&auto=format" alt="Tangan menanam bibit pohon kecil di tanah subur sebagai aksi pelestarian lingkungan" class="w-full h-full object-cover group-hover:scale-[1.08] transition-transform duration-700">
-                                    <div class="absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-transparent"></div>
-                                    <div class="absolute top-4 left-4"><span class="px-3 py-1.5 rounded-full text-[11px] font-extrabold backdrop-blur-sm" style="background: rgb(240, 253, 244); color: rgb(22, 163, 74);">Lingkungan</span></div>
-                                    <div class="absolute -bottom-5 left-6 w-11 h-11 rounded-2xl bg-white flex items-center justify-center shadow-lg ring-1 ring-black/5" style="color: rgb(22, 163, 74);">
-                                        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-leaf w-5 h-5"><path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"></path><path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"></path></svg>
-                                    </div>
-                                </div>
-                                <div class="p-6 pt-8 flex flex-col flex-1">
-                                    <h3 class="font-extrabold text-[#12355B] text-lg mb-2" style="font-family: 'Plus Jakarta Sans', sans-serif;">Bakti Lingkungan</h3>
-                                    <p class="text-sm text-[#666] leading-relaxed mb-4 flex-1">Penanaman pohon, pengelolaan sampah komunitas, dan edukasi lingkungan hidup untuk menjaga keasrian alam Indonesia.</p>
-                                    <div class="flex items-center justify-between pt-4 border-t border-black/[0.06]">
-                                        <span class="text-xs font-bold text-[#8A8A8A]">180.000 pohon ditanam</span>
-                                        <button class="flex items-center gap-1 text-xs font-bold transition-all duration-200 group-hover:gap-2" style="color: rgb(22, 163, 74);">Selengkapnya <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-chevron-right w-3.5 h-3.5"><path d="m9 18 6-6-6-6"></path></svg></button>
-                                    </div>
-                                </div>
-                            </div>
-                            <div onclick="window.location.href='/program/bakti-kesehatan'" class="group bg-white rounded-[24px] overflow-hidden ring-1 ring-black/[0.05] hover:ring-black/[0.1] shadow-[0_10px_30px_-18px_rgba(13,33,55,0.3)] hover:shadow-[0_28px_50px_-24px_rgba(13,33,55,0.45)] hover:-translate-y-1.5 transition-all duration-400 cursor-pointer flex flex-col" style="opacity: 1; transform: none;">
-                                <div class="relative h-52 bg-gray-200 overflow-hidden">
-                                    <img src="https://images.unsplash.com/photo-1621353880071-4752fa42cbc7?w=720&h=480&fit=crop&auto=format" alt="Tenaga medis sukarela memberikan layanan kesehatan gratis kepada warga pedesaan" class="w-full h-full object-cover group-hover:scale-[1.08] transition-transform duration-700">
-                                    <div class="absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-transparent"></div>
-                                    <div class="absolute top-4 left-4"><span class="px-3 py-1.5 rounded-full text-[11px] font-extrabold backdrop-blur-sm" style="background: rgb(255, 251, 235); color: rgb(217, 119, 6);">Kesehatan</span></div>
-                                    <div class="absolute -bottom-5 left-6 w-11 h-11 rounded-2xl bg-white flex items-center justify-center shadow-lg ring-1 ring-black/5" style="color: rgb(217, 119, 6);">
-                                        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-stethoscope w-5 h-5"><path d="M11 2v2"></path><path d="M5 2v2"></path><path d="M5 3H4a2 2 0 0 0-2 2v4a6 6 0 0 0 12 0V5a2 2 0 0 0-2-2h-1"></path><path d="M8 15a6 6 0 0 0 12 0v-3"></path><circle cx="20" cy="10" r="2"></circle></svg>
-                                    </div>
-                                </div>
-                                <div class="p-6 pt-8 flex flex-col flex-1">
-                                    <h3 class="font-extrabold text-[#12355B] text-lg mb-2" style="font-family: 'Plus Jakarta Sans', sans-serif;">Bakti Kesehatan</h3>
-                                    <p class="text-sm text-[#666] leading-relaxed mb-4 flex-1">Klinik keliling, pemeriksaan gratis, dan penyuluhan gizi bagi masyarakat terpencil yang jauh dari fasilitas layanan kesehatan.</p>
-                                    <div class="flex items-center justify-between pt-4 border-t border-black/[0.06]">
-                                        <span class="text-xs font-bold text-[#8A8A8A]">38.000 pasien dilayani</span>
-                                        <button class="flex items-center gap-1 text-xs font-bold transition-all duration-200 group-hover:gap-2" style="color: rgb(217, 119, 6);">Selengkapnya <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-chevron-right w-3.5 h-3.5"><path d="m9 18 6-6-6-6"></path></svg></button>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </section>
-
-                <section class="relative bg-white py-16 md:py-24 overflow-hidden">
-                    <div class="absolute top-24 -left-20 w-80 h-80 rounded-full bg-red-100/40 blur-3xl pointer-events-none"></div>
-                    <div class="absolute bottom-10 -right-24 w-96 h-96 rounded-full bg-blue-100/40 blur-3xl pointer-events-none"></div>
-                    <div class="relative max-w-[1280px] mx-auto px-6">
-                        <div class="text-center mb-14 flex flex-col items-center">
-                            <span class="inline-flex items-center gap-2.5 mb-5 justify-center">
-                                <span class="h-px w-7" style="background: rgb(214, 40, 40);"></span>
-                                <span class="text-[11px] font-extrabold tracking-[0.22em] uppercase" style="color: rgb(214, 40, 40);">Donasi Terbuka</span>
-                            </span>
-                            <h2 class="text-3xl sm:text-4xl lg:text-[52px] font-extrabold text-[#12355B] tracking-[-0.02em]" style="font-family: 'Plus Jakarta Sans', sans-serif;">Program Terbaru</h2>
-                            <p class="text-[#888] mt-3 text-base max-w-lg mx-auto">Pilih program yang menyentuh hati Anda. Setiap donasi tercatat transparan.</p>
-                        </div>
-                        <div class="grid md:grid-cols-3 gap-6">
-                            @forelse($campaigns as $campaign)
-                            @php
-                                $terkumpul = $campaign->donations->where('status', 'Berhasil')->sum('amount');
-                                $target = $campaign->nominal;
-                                $persentase = $target > 0 ? min(100, round(($terkumpul / $target) * 100)) : 0;
-                                $donatur = $campaign->donations->where('status', 'Berhasil')->count();
-                            @endphp
-                            <div class="bg-white rounded-[24px] overflow-hidden ring-1 ring-black/[0.06] shadow-[0_10px_30px_-18px_rgba(13,33,55,0.3)] hover:shadow-[0_28px_50px_-24px_rgba(13,33,55,0.45)] hover:-translate-y-1.5 transition-all duration-400 flex flex-col" style="opacity: 1; transform: none;">
-                                <div class="relative h-52 bg-gray-200 overflow-hidden group">
-                                    <img src="{{ asset($campaign->image) }}" alt="{{ $campaign->name }}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700">
-                                    <div class="absolute inset-0 bg-gradient-to-t from-black/60 via-black/5 to-transparent"></div>
-                                    <div class="absolute top-4 left-4 flex items-center gap-2">
-                                        <span class="px-3 py-1.5 rounded-full text-[11px] font-extrabold backdrop-blur-sm" style="background: rgb(239, 246, 255); color: rgb(29, 78, 216);">{{ $campaign->category ?? 'Program Sosial' }}</span>
-                                        @if($campaign->label)
-                                        <span class="px-2.5 py-1 rounded-full text-[10px] font-extrabold bg-amber-400 text-white flex items-center gap-1 animate-pulse">
-                                            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-triangle-alert w-2.5 h-2.5"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"></path><path d="M12 9v4"></path><path d="M12 17h.01"></path></svg> {{ $campaign->label }}
-                                        </span>
-                                        @endif
-                                    </div>
-                                </div>
-                                <div class="p-6 flex flex-col flex-1">
-                                    <h3 class="font-extrabold text-[#12355B] text-[15px] leading-snug mb-3" style="font-family: 'Plus Jakarta Sans', sans-serif;">{{ Str::limit($campaign->name, 60) }}</h3>
-                                    @if(!empty($campaign->activity_date))
-                                    <div class="mb-4 flex items-center gap-1.5 text-xs font-semibold text-gray-500">
-                                        <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-calendar-days"><rect width="18" height="18" x="3" y="4" rx="2" ry="2"></rect><line x1="16" x2="16" y1="2" y2="6"></line><line x1="8" x2="8" y1="2" y2="6"></line><line x1="3" x2="21" y1="10" y2="10"></line></svg>
-                                        {{ \Carbon\Carbon::parse($campaign->activity_date)->translatedFormat('d F Y') }}
-                                    </div>
-                                    @endif
-                                    <div class="mt-auto space-y-3">
-                                        <div class="flex items-center justify-between text-xs text-[#888] mb-1">
-                                            <span>Terkumpul <strong class="text-[#D62828]">{{ $persentase }}%</strong></span>
-                                            <span>{{ number_format($donatur, 0, ',', '.') }} donatur</span>
-                                        </div>
-                                        <div class="relative h-2.5 rounded-full bg-[#EFEBE6] overflow-hidden">
-                                            <div class="h-full rounded-full transition-all duration-[1200ms] ease-out" style="width: {{ $persentase }}%; background: linear-gradient(90deg, rgb(185, 28, 28), rgb(214, 40, 40) 60%, rgb(248, 113, 113));"></div>
-                                        </div>
-                                        <div class="flex justify-between items-end">
-                                            <div>
-                                                <div class="text-[17px] font-extrabold text-[#12355B]">Rp {{ number_format($terkumpul, 0, ',', '.') }}</div>
-                                                <div class="text-[11px] text-[#aaa]">dari Rp {{ number_format($target, 0, ',', '.') }}</div>
-                                            </div>
-                                        </div>
-                                        <button onclick="window.location.href='/donasi'" class="w-full py-3.5 bg-[#D62828] text-white rounded-full text-[13px] font-extrabold hover:bg-[#B91C1C] transition-all shadow-[0_10px_24px_-10px_rgba(214,40,40,0.7)] hover:-translate-y-0.5 mt-2">Donasi Sekarang</button>
-                                    </div>
-                                </div>
-                            </div>
-                            @empty
-                            <div class="col-span-3 text-center text-gray-500 py-10">Belum ada program saat ini.</div>
-                            @endforelse
-                        </div>
-                    </div>
-                </section>
-
-                <section class="bg-[#FBFAF7] py-24">
-                    <div class="max-w-[1280px] mx-auto px-6">
-                        <div class="text-center mb-16 flex flex-col items-center">
-                            <span class="inline-flex items-center gap-2.5 mb-5 justify-center">
-                                <span class="h-px w-7" style="background: rgb(214, 40, 40);"></span>
-                                <span class="text-[11px] font-extrabold tracking-[0.22em] uppercase" style="color: rgb(214, 40, 40);">Cara Berdonasi</span>
-                            </span>
-                            <h2 class="text-4xl lg:text-[52px] font-extrabold text-[#12355B] tracking-[-0.02em]" style="font-family: 'Plus Jakarta Sans', sans-serif;">Mudah, Cepat, dan Aman</h2>
-                        </div>
-                        <div class="relative">
-                            <div class="hidden lg:block absolute top-10 left-[calc(10%+40px)] right-[calc(10%+40px)] h-px border-t-2 border-dashed border-[#D62828]/25 z-0"></div>
-                            <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-8 relative z-10">
-                                <div class="flex flex-col items-center text-center group" style="opacity: 1; transform: none;">
-                                    <div class="relative mb-5">
-                                        <div class="w-20 h-20 rounded-3xl bg-white border border-black/[0.05] shadow-[0_12px_30px_-16px_rgba(13,33,55,0.4)] flex items-center justify-center group-hover:-translate-y-1 group-hover:shadow-[0_20px_40px_-16px_rgba(214,40,40,0.4)] transition-all duration-300">
-                                            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-globe w-8 h-8 text-[#D62828]"><circle cx="12" cy="12" r="10"></circle><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"></path><path d="M2 12h20"></path></svg>
-                                        </div>
-                                        <div class="absolute -top-2 -right-2 w-7 h-7 bg-[#12355B] rounded-full flex items-center justify-center text-white text-[11px] font-extrabold shadow-lg ring-2 ring-[#FBFAF7]">1</div>
-                                    </div>
-                                    <h4 class="font-extrabold text-[#12355B] text-sm mb-2" style="font-family: 'Plus Jakarta Sans', sans-serif;">Pilih Program</h4>
-                                    <p class="text-[13px] text-[#888] leading-relaxed">Temukan program yang ingin Anda dukung dari ratusan kampanye terverifikasi</p>
-                                </div>
-                                <div class="flex flex-col items-center text-center group" style="opacity: 1; transform: none;">
-                                    <div class="relative mb-5">
-                                        <div class="w-20 h-20 rounded-3xl bg-white border border-black/[0.05] shadow-[0_12px_30px_-16px_rgba(13,33,55,0.4)] flex items-center justify-center group-hover:-translate-y-1 group-hover:shadow-[0_20px_40px_-16px_rgba(214,40,40,0.4)] transition-all duration-300">
-                                            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-heart w-8 h-8 text-[#D62828]"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"></path></svg>
-                                        </div>
-                                        <div class="absolute -top-2 -right-2 w-7 h-7 bg-[#12355B] rounded-full flex items-center justify-center text-white text-[11px] font-extrabold shadow-lg ring-2 ring-[#FBFAF7]">2</div>
-                                    </div>
-                                    <h4 class="font-extrabold text-[#12355B] text-sm mb-2" style="font-family: 'Plus Jakarta Sans', sans-serif;">Isi Nominal</h4>
-                                    <p class="text-[13px] text-[#888] leading-relaxed">Tentukan jumlah donasi sesuai kemampuan, mulai dari Rp10.000</p>
-                                </div>
-                                <div class="flex flex-col items-center text-center group" style="opacity: 1; transform: none;">
-                                    <div class="relative mb-5">
-                                        <div class="w-20 h-20 rounded-3xl bg-white border border-black/[0.05] shadow-[0_12px_30px_-16px_rgba(13,33,55,0.4)] flex items-center justify-center group-hover:-translate-y-1 group-hover:shadow-[0_20px_40px_-16px_rgba(214,40,40,0.4)] transition-all duration-300">
-                                            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-shield-check w-8 h-8 text-[#D62828]"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"></path><path d="m9 12 2 2 4-4"></path></svg>
-                                        </div>
-                                        <div class="absolute -top-2 -right-2 w-7 h-7 bg-[#12355B] rounded-full flex items-center justify-center text-white text-[11px] font-extrabold shadow-lg ring-2 ring-[#FBFAF7]">3</div>
-                                    </div>
-                                    <h4 class="font-extrabold text-[#12355B] text-sm mb-2" style="font-family: 'Plus Jakarta Sans', sans-serif;">Pembayaran Aman</h4>
-                                    <p class="text-[13px] text-[#888] leading-relaxed">Lebih dari 10 metode pembayaran tersedia, semua terenkripsi SSL</p>
-                                </div>
-                                <div class="flex flex-col items-center text-center group" style="opacity: 1; transform: none;">
-                                    <div class="relative mb-5">
-                                        <div class="w-20 h-20 rounded-3xl bg-white border border-black/[0.05] shadow-[0_12px_30px_-16px_rgba(13,33,55,0.4)] flex items-center justify-center group-hover:-translate-y-1 group-hover:shadow-[0_20px_40px_-16px_rgba(214,40,40,0.4)] transition-all duration-300">
-                                            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-circle-check-big w-8 h-8 text-[#D62828]"><path d="M21.801 10A10 10 0 1 1 17 3.335"></path><path d="m9 11 3 3L22 4"></path></svg>
-                                        </div>
-                                        <div class="absolute -top-2 -right-2 w-7 h-7 bg-[#12355B] rounded-full flex items-center justify-center text-white text-[11px] font-extrabold shadow-lg ring-2 ring-[#FBFAF7]">4</div>
-                                    </div>
-                                    <h4 class="font-extrabold text-[#12355B] text-sm mb-2" style="font-family: 'Plus Jakarta Sans', sans-serif;">Berhasil &amp; Tercatat</h4>
-                                    <p class="text-[13px] text-[#888] leading-relaxed">Bukti donasi dikirim otomatis ke email Anda dalam hitungan detik</p>
-                                </div>
-                                <div class="flex flex-col items-center text-center group" style="opacity: 1; transform: none;">
-                                    <div class="relative mb-5">
-                                        <div class="w-20 h-20 rounded-3xl bg-white border border-black/[0.05] shadow-[0_12px_30px_-16px_rgba(13,33,55,0.4)] flex items-center justify-center group-hover:-translate-y-1 group-hover:shadow-[0_20px_40px_-16px_rgba(214,40,40,0.4)] transition-all duration-300">
-                                            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-trending-up w-8 h-8 text-[#D62828]"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"></polyline><polyline points="16 7 22 7 22 13"></polyline></svg>
-                                        </div>
-                                        <div class="absolute -top-2 -right-2 w-7 h-7 bg-[#12355B] rounded-full flex items-center justify-center text-white text-[11px] font-extrabold shadow-lg ring-2 ring-[#FBFAF7]">5</div>
-                                    </div>
-                                    <h4 class="font-extrabold text-[#12355B] text-sm mb-2" style="font-family: 'Plus Jakarta Sans', sans-serif;">Laporan Transparan</h4>
-                                    <p class="text-[13px] text-[#888] leading-relaxed">Pantau penggunaan dana secara real-time lewat dashboard donatur</p>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </section>
-
-                <section class="bg-white py-24">
-                    <div class="max-w-[1280px] mx-auto px-6">
-                        <div class="flex items-end justify-between mb-10">
-                            <div>
-                                <span class="inline-flex items-center gap-2.5 mb-5 ">
-                                    <span class="h-px w-7" style="background: rgb(214, 40, 40);"></span>
-                                    <span class="text-[11px] font-extrabold tracking-[0.22em] uppercase" style="color: rgb(214, 40, 40);">Galeri Lapangan</span>
-                                </span>
-                                <h2 class="text-4xl lg:text-[52px] font-extrabold text-[#12355B] leading-[1.05] tracking-[-0.02em]" style="font-family: 'Plus Jakarta Sans', sans-serif;">Wajah Perubahan<br>Nyata</h2>
-                            </div>
-                            <button onclick="window.location.href='/galeri'" class="hidden md:flex items-center gap-2 text-[13px] font-bold text-[#12355B] hover:text-[#D62828] transition-colors">
-                                Lihat Galeri Lengkap <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-external-link w-4 h-4"><path d="M15 3h6v6"></path><path d="M10 14 21 3"></path><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path></svg>
-                            </button>
-                        </div>
-                        <div class="grid grid-cols-3 grid-rows-2 gap-4" style="height: 560px;">
-                            <div class="col-span-1 row-span-2 relative rounded-[26px] overflow-hidden bg-gray-200 group cursor-pointer ring-1 ring-black/5" style="opacity: 1; transform: none;">
-                                <img src="https://images.unsplash.com/photo-1720238280782-bd9e5b597903?w=600&h=900&fit=crop&auto=format" alt="Dua anak Indonesia berdiri berdampingan penuh semangat" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700">
-                                <div class="absolute inset-0 bg-gradient-to-t from-black/60 via-black/10 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-400"></div>
-                                <div class="absolute bottom-4 left-4 right-4 translate-y-2 opacity-0 group-hover:translate-y-0 group-hover:opacity-100 transition-all duration-400">
-                                    <p class="text-white text-xs font-semibold leading-snug">Dua anak Indonesia berdiri berdampingan penuh semangat</p>
-                                </div>
-                            </div>
-                            <div class="col-span-2 row-span-1 relative rounded-[26px] overflow-hidden bg-gray-200 group cursor-pointer ring-1 ring-black/5" style="opacity: 1; transform: none;">
-                                <img src="https://images.unsplash.com/photo-1488521787991-ed7bbaae773c?w=900&h=420&fit=crop&auto=format" alt="Lima anak ceria membentuk tanda perdamaian bersama relawan" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700">
-                                <div class="absolute inset-0 bg-gradient-to-t from-black/60 via-black/10 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-400"></div>
-                                <div class="absolute bottom-4 left-4 right-4 translate-y-2 opacity-0 group-hover:translate-y-0 group-hover:opacity-100 transition-all duration-400">
-                                    <p class="text-white text-xs font-semibold leading-snug">Lima anak ceria membentuk tanda perdamaian bersama relawan</p>
-                                </div>
-                            </div>
-                            <div class="col-span-1 row-span-1 relative rounded-[26px] overflow-hidden bg-gray-200 group cursor-pointer ring-1 ring-black/5" style="opacity: 1; transform: none;">
-                                <img src="https://images.unsplash.com/photo-1759738099669-d64b0656f6cf?w=420&h=420&fit=crop&auto=format" alt="Perempuan desa Indonesia bertenun kain tradisional bersama-sama" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700">
-                                <div class="absolute inset-0 bg-gradient-to-t from-black/60 via-black/10 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-400"></div>
-                                <div class="absolute bottom-4 left-4 right-4 translate-y-2 opacity-0 group-hover:translate-y-0 group-hover:opacity-100 transition-all duration-400">
-                                    <p class="text-white text-xs font-semibold leading-snug">Perempuan desa Indonesia bertenun kain tradisional bersama-sama</p>
-                                </div>
-                            </div>
-                            <div class="col-span-1 row-span-1 relative rounded-[26px] overflow-hidden bg-gray-200 group cursor-pointer ring-1 ring-black/5" style="opacity: 1; transform: none;">
-                                <img src="https://images.unsplash.com/photo-1782024097113-c824129378f2?w=420&h=420&fit=crop&auto=format" alt="Empat perempuan Indonesia berbagi kebahagiaan di bawah langit cerah" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700">
-                                <div class="absolute inset-0 bg-gradient-to-t from-black/60 via-black/10 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-400"></div>
-                                <div class="absolute bottom-4 left-4 right-4 translate-y-2 opacity-0 group-hover:translate-y-0 group-hover:opacity-100 transition-all duration-400">
-                                    <p class="text-white text-xs font-semibold leading-snug">Empat perempuan Indonesia berbagi kebahagiaan di bawah langit cerah</p>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </section>
-
-                <section class="relative bg-[#12355B] py-24 overflow-hidden">
-                    <div class="absolute inset-0 opacity-[0.04] pointer-events-none" style="background-image: radial-gradient(circle, white 1px, transparent 1px); background-size: 26px 26px;"></div>
-                    <div class="absolute -top-32 -right-32 w-[28rem] h-[28rem] rounded-full bg-[#D62828]/15 blur-3xl pointer-events-none"></div>
-                    <div class="relative max-w-[1280px] mx-auto px-6">
-                        <div class="grid lg:grid-cols-2 gap-20 items-center">
-                            <div style="opacity: 1; transform: none;">
-                                <span class="inline-flex items-center gap-2.5 mb-5 ">
-                                    <span class="h-px w-7" style="background: rgb(248, 113, 113);"></span>
-                                    <span class="text-[11px] font-extrabold tracking-[0.22em] uppercase" style="color: rgb(248, 113, 113);">Kisah Nyata</span>
-                                </span>
-                                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-quote w-14 h-14 text-[#D62828]/50 mb-5"><path d="M16 3a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2 1 1 0 0 1 1 1v1a2 2 0 0 1-2 2 1 1 0 0 0-1 1v2a1 1 0 0 0 1 1 6 6 0 0 0 6-6V5a2 2 0 0 0-2-2z"></path><path d="M5 3a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2 1 1 0 0 1 1 1v1a2 2 0 0 1-2 2 1 1 0 0 0-1 1v2a1 1 0 0 0 1 1 6 6 0 0 0 6-6V5a2 2 0 0 0-2-2z"></path></svg>
-                                <blockquote class="text-3xl lg:text-[40px] font-extrabold text-white leading-[1.25] tracking-[-0.01em] mb-10" style="font-family: 'Plus Jakarta Sans', sans-serif;">"Beasiswa dari Bakti Merah Putih membuat saya bisa kembali bersekolah dan meraih mimpi menjadi guru."</blockquote>
-                                <div class="flex items-center gap-5">
-                                    <div class="relative">
-                                        <div class="w-16 h-16 rounded-2xl overflow-hidden bg-gray-600 ring-2 ring-white/20">
-                                            <img src="https://images.unsplash.com/photo-1581929378520-a4230051620d?w=120&h=120&fit=crop&auto=format" alt="Siti Rahayu penerima beasiswa" class="w-full h-full object-cover">
-                                        </div>
-                                        <div class="absolute -bottom-1 -right-1 w-5 h-5 bg-emerald-500 rounded-full border-2 border-[#12355B] flex items-center justify-center">
-                                            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-circle-check-big w-3 h-3 text-white fill-white"><path d="M21.801 10A10 10 0 1 1 17 3.335"></path><path d="m9 11 3 3L22 4"></path></svg>
-                                        </div>
-                                    </div>
-                                    <div>
-                                        <div class="text-white font-extrabold text-base" style="font-family: 'Plus Jakarta Sans', sans-serif;">Siti Rahayu, 16 tahun</div>
-                                        <div class="text-white/50 text-sm">Penerima Beasiswa 2025 — Nusa Tenggara Timur</div>
-                                    </div>
-                                </div>
-                                <div class="flex items-center gap-2 mt-8 pt-8 border-t border-white/10">
-                                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-star w-4 h-4 text-amber-400 fill-amber-400"><path d="M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.123 2.123 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.736 3.638a2.123 2.123 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-2.428a2.122 2.122 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.122 2.122 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.122 2.122 0 0 0 1.597-1.16z"></path></svg>
-                                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-star w-4 h-4 text-amber-400 fill-amber-400"><path d="M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.123 2.123 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.736 3.638a2.123 2.123 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-2.428a2.122 2.122 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.122 2.122 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.122 2.122 0 0 0 1.597-1.16z"></path></svg>
-                                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-star w-4 h-4 text-amber-400 fill-amber-400"><path d="M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.123 2.123 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.736 3.638a2.123 2.123 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-2.428a2.122 2.122 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.122 2.122 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.122 2.122 0 0 0 1.597-1.16z"></path></svg>
-                                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-star w-4 h-4 text-amber-400 fill-amber-400"><path d="M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.123 2.123 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.736 3.638a2.123 2.123 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-2.428a2.122 2.122 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.122 2.122 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.122 2.122 0 0 0 1.597-1.16z"></path></svg>
-                                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-star w-4 h-4 text-amber-400 fill-amber-400"><path d="M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.123 2.123 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.736 3.638a2.123 2.123 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-2.428a2.122 2.122 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.122 2.122 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.122 2.122 0 0 0 1.597-1.16z"></path></svg>
-                                    <span class="text-white/50 text-sm ml-1">4.9/5 dari 1.200+ ulasan donatur</span>
-                                </div>
-                            </div>
-                            <div style="opacity: 1; transform: none;">
-                                <h3 class="text-white/50 text-[11px] font-extrabold uppercase tracking-[0.22em] mb-6">Dipercaya &amp; Didukung Oleh</h3>
-                                <div class="grid grid-cols-2 gap-3">
-                                    <div class="group flex items-center gap-3 px-5 py-4 rounded-2xl bg-white/[0.06] border border-white/10 hover:bg-white/[0.12] hover:border-white/25 hover:-translate-y-0.5 transition-all duration-200 cursor-default">
-                                        <span class="text-xl flex-shrink-0">🏛️</span>
-                                        <div>
-                                            <div class="text-white font-bold text-[13px] leading-tight">Kemendikbud RI</div>
-                                            <div class="text-white/40 text-[11px]">Pemerintah</div>
-                                        </div>
-                                    </div>
-                                    <div class="group flex items-center gap-3 px-5 py-4 rounded-2xl bg-white/[0.06] border border-white/10 hover:bg-white/[0.12] hover:border-white/25 hover:-translate-y-0.5 transition-all duration-200 cursor-default">
-                                        <span class="text-xl flex-shrink-0">🏛️</span>
-                                        <div>
-                                            <div class="text-white font-bold text-[13px] leading-tight">Kemenkes RI</div>
-                                            <div class="text-white/40 text-[11px]">Pemerintah</div>
-                                        </div>
-                                    </div>
-                                    <div class="group flex items-center gap-3 px-5 py-4 rounded-2xl bg-white/[0.06] border border-white/10 hover:bg-white/[0.12] hover:border-white/25 hover:-translate-y-0.5 transition-all duration-200 cursor-default">
-                                        <span class="text-xl flex-shrink-0">🏦</span>
-                                        <div>
-                                            <div class="text-white font-bold text-[13px] leading-tight">Bank BRI</div>
-                                            <div class="text-white/40 text-[11px]">Perusahaan</div>
-                                        </div>
-                                    </div>
-                                    <div class="group flex items-center gap-3 px-5 py-4 rounded-2xl bg-white/[0.06] border border-white/10 hover:bg-white/[0.12] hover:border-white/25 hover:-translate-y-0.5 transition-all duration-200 cursor-default">
-                                        <span class="text-xl flex-shrink-0">📡</span>
-                                        <div>
-                                            <div class="text-white font-bold text-[13px] leading-tight">Telkom Indonesia</div>
-                                            <div class="text-white/40 text-[11px]">Perusahaan</div>
-                                        </div>
-                                    </div>
-                                    <div class="group flex items-center gap-3 px-5 py-4 rounded-2xl bg-white/[0.06] border border-white/10 hover:bg-white/[0.12] hover:border-white/25 hover:-translate-y-0.5 transition-all duration-200 cursor-default">
-                                        <span class="text-xl flex-shrink-0">🎓</span>
-                                        <div>
-                                            <div class="text-white font-bold text-[13px] leading-tight">Universitas Indonesia</div>
-                                            <div class="text-white/40 text-[11px]">Akademik</div>
-                                        </div>
-                                    </div>
-                                    <div class="group flex items-center gap-3 px-5 py-4 rounded-2xl bg-white/[0.06] border border-white/10 hover:bg-white/[0.12] hover:border-white/25 hover:-translate-y-0.5 transition-all duration-200 cursor-default">
-                                        <span class="text-xl flex-shrink-0">🎓</span>
-                                        <div>
-                                            <div class="text-white font-bold text-[13px] leading-tight">UGM Yogyakarta</div>
-                                            <div class="text-white/40 text-[11px]">Akademik</div>
-                                        </div>
-                                    </div>
-                                    <div class="group flex items-center gap-3 px-5 py-4 rounded-2xl bg-white/[0.06] border border-white/10 hover:bg-white/[0.12] hover:border-white/25 hover:-translate-y-0.5 transition-all duration-200 cursor-default">
-                                        <span class="text-xl flex-shrink-0">🤝</span>
-                                        <div>
-                                            <div class="text-white font-bold text-[13px] leading-tight">BNPB</div>
-                                            <div class="text-white/40 text-[11px]">NGO / Lembaga</div>
-                                        </div>
-                                    </div>
-                                    <div class="group flex items-center gap-3 px-5 py-4 rounded-2xl bg-white/[0.06] border border-white/10 hover:bg-white/[0.12] hover:border-white/25 hover:-translate-y-0.5 transition-all duration-200 cursor-default">
-                                        <span class="text-xl flex-shrink-0">🌐</span>
-                                        <div>
-                                            <div class="text-white font-bold text-[13px] leading-tight">UNDP Indonesia</div>
-                                            <div class="text-white/40 text-[11px]">NGO / Lembaga</div>
-                                        </div>
-                                    </div>
-                                </div>
-                                <div class="mt-8 flex flex-wrap gap-3">
-                                    <div class="flex items-center gap-2 px-4 py-2.5 rounded-full bg-white/[0.08] border border-white/15">
-                                        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-shield-check w-4 h-4 text-emerald-400"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"></path><path d="m9 12 2 2 4-4"></path></svg>
-                                        <span class="text-white/70 text-xs font-semibold">Legalitas Resmi</span>
-                                    </div>
-                                    <div class="flex items-center gap-2 px-4 py-2.5 rounded-full bg-white/[0.08] border border-white/15">
-                                        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-landmark w-4 h-4 text-emerald-400"><line x1="3" x2="21" y1="22" y2="22"></line><line x1="6" x2="6" y1="18" y2="11"></line><line x1="10" x2="10" y1="18" y2="11"></line><line x1="14" x2="14" y1="18" y2="11"></line><line x1="18" x2="18" y1="18" y2="11"></line><polygon points="12 2 20 7 4 7"></polygon></svg>
-                                        <span class="text-white/70 text-xs font-semibold">Terdaftar Kemenkumham</span>
-                                    </div>
-                                    <div class="flex items-center gap-2 px-4 py-2.5 rounded-full bg-white/[0.08] border border-white/15">
-                                        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-award w-4 h-4 text-emerald-400"><path d="m15.477 12.89 1.515 8.526a.5.5 0 0 1-.81.47l-3.58-2.687a1 1 0 0 0-1.197 0l-3.586 2.686a.5.5 0 0 1-.81-.469l1.514-8.526"></path><circle cx="12" cy="8" r="6"></circle></svg>
-                                        <span class="text-white/70 text-xs font-semibold">ISO 9001:2015</span>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </section>
-
-                <section class="bg-[#FBFAF7] py-24">
-                    <div class="max-w-[1280px] mx-auto px-6">
-                        <div class="flex items-end justify-between mb-12">
-                            <div>
-                                <span class="inline-flex items-center gap-2.5 mb-5 ">
-                                    <span class="h-px w-7" style="background: rgb(214, 40, 40);"></span>
-                                    <span class="text-[11px] font-extrabold tracking-[0.22em] uppercase" style="color: rgb(214, 40, 40);">Berita &amp; Cerita</span>
-                                </span>
-                                <h2 class="text-4xl lg:text-[52px] font-extrabold text-[#12355B] tracking-[-0.02em]" style="font-family: 'Plus Jakarta Sans', sans-serif;">Dari Lapangan</h2>
-                            </div>
-                            <button onclick="window.location.href='/artikel'" class="hidden md:flex items-center gap-2 text-[13px] font-bold text-[#12355B] hover:text-[#D62828] transition-colors">
-                                Semua Artikel <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-arrow-right w-4 h-4"><path d="M5 12h14"></path><path d="m12 5 7 7-7 7"></path></svg>
-                            </button>
-                        </div>
-                        <div class="grid md:grid-cols-3 gap-6">
-                            <article onclick="window.location.href='/berita/beasiswa-ntt'" class="group bg-white rounded-[24px] overflow-hidden ring-1 ring-black/[0.05] shadow-[0_10px_30px_-18px_rgba(13,33,55,0.3)] hover:shadow-[0_28px_50px_-24px_rgba(13,33,55,0.45)] hover:-translate-y-1.5 transition-all duration-400 cursor-pointer" style="opacity: 1; transform: none;">
-                                <div class="relative h-52 bg-gray-200 overflow-hidden">
-                                    <img src="https://images.unsplash.com/photo-1497486751825-1233686d5d80?w=720&h=440&fit=crop&auto=format" alt="Anak-anak tersenyum lebar menunjukkan semangat belajar mereka" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700">
-                                    <div class="absolute inset-0 bg-gradient-to-t from-black/40 to-transparent"></div>
-                                    <div class="absolute bottom-4 left-4"><span class="px-3 py-1.5 rounded-full text-[11px] font-extrabold text-white backdrop-blur-sm" style="background: rgb(214, 40, 40);">Program</span></div>
-                                </div>
-                                <div class="p-6">
-                                    <div class="flex items-center gap-3 text-[11px] text-[#aaa] font-semibold mb-3">
-                                        <span class="flex items-center gap-1"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-calendar w-3 h-3"><path d="M8 2v4"></path><path d="M16 2v4"></path><rect width="18" height="18" x="3" y="4" rx="2"></rect><path d="M3 10h18"></path></svg> 15 Juli 2026</span>
-                                        <span>·</span>
-                                        <span class="flex items-center gap-1"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-clock w-3 h-3"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg> 4 menit baca</span>
-                                    </div>
-                                    <h3 class="font-extrabold text-[#12355B] text-[15px] leading-snug mb-3 group-hover:text-[#D62828] transition-colors" style="font-family: 'Plus Jakarta Sans', sans-serif;">500 Anak NTT Terima Beasiswa Bakti Merah Putih 2026</h3>
-                                    <p class="text-[13px] text-[#777] leading-relaxed mb-4">Program beasiswa tahunan kami kembali menyentuh ratusan kehidupan di ujung timur Indonesia.</p>
-                                    <button class="flex items-center gap-1 text-[13px] font-bold text-[#D62828] group-hover:gap-2 transition-all duration-200">Baca Selengkapnya <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-arrow-right w-3.5 h-3.5"><path d="M5 12h14"></path><path d="m12 5 7 7-7 7"></path></svg></button>
-                                </div>
-                            </article>
-                            <article onclick="window.location.href='/berita/relawan-banjir'" class="group bg-white rounded-[24px] overflow-hidden ring-1 ring-black/[0.05] shadow-[0_10px_30px_-18px_rgba(13,33,55,0.3)] hover:shadow-[0_28px_50px_-24px_rgba(13,33,55,0.45)] hover:-translate-y-1.5 transition-all duration-400 cursor-pointer" style="opacity: 1; transform: none;">
-                                <div class="relative h-52 bg-gray-200 overflow-hidden">
-                                    <img src="https://images.unsplash.com/photo-1617494532674-67d22df2addb?w=720&h=440&fit=crop&auto=format" alt="Seorang anak bertahan di genangan banjir yang melanda kampungnya" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700">
-                                    <div class="absolute inset-0 bg-gradient-to-t from-black/40 to-transparent"></div>
-                                    <div class="absolute bottom-4 left-4"><span class="px-3 py-1.5 rounded-full text-[11px] font-extrabold text-white backdrop-blur-sm" style="background: rgb(29, 78, 216);">Kebencanaan</span></div>
-                                </div>
-                                <div class="p-6">
-                                    <div class="flex items-center gap-3 text-[11px] text-[#aaa] font-semibold mb-3">
-                                        <span class="flex items-center gap-1"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-calendar w-3 h-3"><path d="M8 2v4"></path><path d="M16 2v4"></path><rect width="18" height="18" x="3" y="4" rx="2"></rect><path d="M3 10h18"></path></svg> 8 Juli 2026</span>
-                                        <span>·</span>
-                                        <span class="flex items-center gap-1"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-clock w-3 h-3"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg> 6 menit baca</span>
-                                    </div>
-                                    <h3 class="font-extrabold text-[#12355B] text-[15px] leading-snug mb-3 group-hover:text-[#D62828] transition-colors" style="font-family: 'Plus Jakarta Sans', sans-serif;">Sigap di Lapangan: Tim Relawan Bakti Pulihkan 3 Desa Pasca Banjir</h3>
-                                    <p class="text-[13px] text-[#777] leading-relaxed mb-4">Dalam 48 jam pertama, 120 relawan kami bergerak cepat mendistribusikan logistik.</p>
-                                    <button class="flex items-center gap-1 text-[13px] font-bold text-[#D62828] group-hover:gap-2 transition-all duration-200">Baca Selengkapnya <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-arrow-right w-3.5 h-3.5"><path d="M5 12h14"></path><path d="m12 5 7 7-7 7"></path></svg></button>
-                                </div>
-                            </article>
-                            <article onclick="window.location.href='/berita/gerakan-pohon'" class="group bg-white rounded-[24px] overflow-hidden ring-1 ring-black/[0.05] shadow-[0_10px_30px_-18px_rgba(13,33,55,0.3)] hover:shadow-[0_28px_50px_-24px_rgba(13,33,55,0.45)] hover:-translate-y-1.5 transition-all duration-400 cursor-pointer" style="opacity: 1; transform: none;">
-                                <div class="relative h-52 bg-gray-200 overflow-hidden">
-                                    <img src="https://images.unsplash.com/photo-1763856957026-a74ab4f05891?w=720&h=440&fit=crop&auto=format" alt="Tangan menanam bibit pohon sebagai simbol harapan dan keberlanjutan alam" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700">
-                                    <div class="absolute inset-0 bg-gradient-to-t from-black/40 to-transparent"></div>
-                                    <div class="absolute bottom-4 left-4"><span class="px-3 py-1.5 rounded-full text-[11px] font-extrabold text-white backdrop-blur-sm" style="background: rgb(22, 163, 74);">Lingkungan</span></div>
-                                </div>
-                                <div class="p-6">
-                                    <div class="flex items-center gap-3 text-[11px] text-[#aaa] font-semibold mb-3">
-                                        <span class="flex items-center gap-1"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-calendar w-3 h-3"><path d="M8 2v4"></path><path d="M16 2v4"></path><rect width="18" height="18" x="3" y="4" rx="2"></rect><path d="M3 10h18"></path></svg> 1 Juli 2026</span>
-                                        <span>·</span>
-                                        <span class="flex items-center gap-1"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-clock w-3 h-3"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg> 5 menit baca</span>
-                                    </div>
-                                    <h3 class="font-extrabold text-[#12355B] text-[15px] leading-snug mb-3 group-hover:text-[#D62828] transition-colors" style="font-family: 'Plus Jakarta Sans', sans-serif;">Gerakan 10.000 Pohon: Pulihkan Ekosistem Hutan Sulawesi</h3>
-                                    <p class="text-[13px] text-[#777] leading-relaxed mb-4">Bersama komunitas adat dan 700 donatur setia, kami menghijaukan 45 hektar lahan kritis.</p>
-                                    <button class="flex items-center gap-1 text-[13px] font-bold text-[#D62828] group-hover:gap-2 transition-all duration-200">Baca Selengkapnya <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-arrow-right w-3.5 h-3.5"><path d="M5 12h14"></path><path d="m12 5 7 7-7 7"></path></svg></button>
-                                </div>
-                            </article>
-                        </div>
-                    </div>
-                </section>
-
-                <section class="bg-[#FBFAF7] pb-24">
-                    <div class="max-w-[1280px] mx-auto px-6">
-                        <div class="relative bg-[#D62828] rounded-[32px] px-8 py-16 text-center overflow-hidden shadow-[0_40px_80px_-30px_rgba(214,40,40,0.6)]">
-                            <div class="absolute -top-20 -right-20 w-72 h-72 rounded-full bg-white/10 blur-2xl pointer-events-none"></div>
-                            <div class="absolute -bottom-16 -left-16 w-56 h-56 rounded-full bg-black/10 blur-xl pointer-events-none"></div>
-                            <div class="absolute inset-0 opacity-[0.07]" style="background-image: radial-gradient(circle, white 1px, transparent 1px); background-size: 28px 28px;"></div>
-                            <div class="relative z-10 max-w-xl mx-auto">
-                                <div class="w-14 h-14 rounded-2xl bg-white/20 backdrop-blur-sm flex items-center justify-center mx-auto mb-6">
-                                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-heart-handshake w-7 h-7 text-white"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"></path><path d="M12 5 9.04 7.96a2.17 2.17 0 0 0 0 3.08v0c.82.82 2.13.85 3 .07l2.07-1.9a2.82 2.82 0 0 1 3.79 0l2.96 2.66"></path><path d="m18 15-2-2"></path><path d="m15 18-2-2"></path></svg>
-                                </div>
-                                <h2 class="text-3xl lg:text-[40px] font-extrabold text-white mb-3 tracking-[-0.01em]" style="font-family: 'Plus Jakarta Sans', sans-serif;">Mari Wujudkan Perubahan Bersama</h2>
-                                <p class="text-white/80 mb-8 text-base">Setiap donasi Anda, sekecil apapun, membawa perubahan besar bagi mereka yang membutuhkan di seluruh pelosok Indonesia.</p>
-                                
-                                <div class="flex justify-center mt-4">
-                                    <button onclick="window.location.href='/donasi'" class="inline-flex items-center gap-2 px-8 py-4 bg-white text-[#D62828] rounded-full text-[15px] font-extrabold hover:bg-gray-50 transition-all duration-200 shadow-lg hover:shadow-xl hover:-translate-y-0.5">
-                                        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-heart w-5 h-5 fill-[#D62828]"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"></path></svg>
-                                        Mulai Berdonasi
-                                    </button>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </section>
-
-                <footer class="relative bg-[#0D1F35] text-white pt-16 pb-8 overflow-hidden">
-                    <div class="absolute top-0 inset-x-0 h-[3px]" style="background: linear-gradient(90deg, rgb(214, 40, 40), rgb(214, 40, 40) 50%, rgb(255, 255, 255) 50%);"></div>
-                    <div class="max-w-[1280px] mx-auto px-6">
-                        <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-12 pb-12 border-b border-white/[0.08]">
-                            <div>
-                                <div class="mb-5">
-                                    <img src="/images/logo.webp" alt="Bakti Merah Putih" class="h-14 w-auto object-contain">
-                                </div>
-                                <p class="text-white/50 text-[13px] leading-relaxed mb-6">Bergerak bersama untuk Indonesia yang lebih baik. Sejak 2015, kami telah menyentuh jutaan kehidupan di 28 provinsi.</p>
-                                <div class="flex items-center gap-2.5">
-                                    <a href="https://www.facebook.com/BaktiMerahPutih/" target="_blank" class="w-9 h-9 rounded-xl bg-white/[0.08] hover:bg-[#D62828] hover:-translate-y-0.5 flex items-center justify-center transition-all duration-200"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-facebook w-4 h-4"><path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z"></path></svg></a>
-                                    <a href="https://www.instagram.com/baktimerahputih?stkn=d3JqeTlka2FzNnFv" target="_blank" class="w-9 h-9 rounded-xl bg-white/[0.08] hover:bg-[#D62828] hover:-translate-y-0.5 flex items-center justify-center transition-all duration-200"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-instagram w-4 h-4"><rect width="20" height="20" x="2" y="2" rx="5" ry="5"></rect><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"></path><line x1="17.5" x2="17.51" y1="6.5" y2="6.5"></line></svg></a>
-                                    <button class="w-9 h-9 rounded-xl bg-white/[0.08] hover:bg-[#D62828] hover:-translate-y-0.5 flex items-center justify-center transition-all duration-200"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-twitter w-4 h-4"><path d="M22 4s-.7 2.1-2 3.4c1.6 10-9.4 17.3-18 11.6 2.2.1 4.4-.6 6-2C3 15.5.5 9.6 3 5c2.2 2.6 5.6 4.1 9 4-.9-4.2 4-6.6 7-3.8 1.1 0 3-1.2 3-1.2z"></path></svg></button>
-                                    <a href="https://youtube.com/@yayasanbaktimerahputih?si=2HPfET3fJpl2I-t2" target="_blank" class="w-9 h-9 rounded-xl bg-white/[0.08] hover:bg-[#D62828] hover:-translate-y-0.5 flex items-center justify-center transition-all duration-200"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-youtube w-4 h-4"><path d="M2.5 17a24.12 24.12 0 0 1 0-10 2 2 0 0 1 1.4-1.4 49.56 49.56 0 0 1 16.2 0A2 2 0 0 1 21.5 7a24.12 24.12 0 0 1 0 10 2 2 0 0 1-1.4 1.4 49.55 49.55 0 0 1-16.2 0A2 2 0 0 1 2.5 17"></path><path d="m10 15 5-3-5-3z"></path></svg></a>
-                                </div>
-                            </div>
-                            <div>
-                                <h4 class="text-[11px] font-extrabold text-white/40 uppercase tracking-[0.22em] mb-5">Navigasi</h4>
-                                <ul class="space-y-3">
-                                    <li><a href="#" class="text-white/55 text-[13px] font-medium hover:text-white transition-colors flex items-center gap-1.5 group"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-chevron-right w-3 h-3 opacity-0 group-hover:opacity-100 -ml-4 group-hover:ml-0 transition-all"><path d="m9 18 6-6-6-6"></path></svg> Beranda</a></li>
-                                    <li><a href="/tentang-kami" class="text-white/55 text-[13px] font-medium hover:text-white transition-colors flex items-center gap-1.5 group"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-chevron-right w-3 h-3 opacity-0 group-hover:opacity-100 -ml-4 group-hover:ml-0 transition-all"><path d="m9 18 6-6-6-6"></path></svg> Tentang Kami</a></li>
-                                    <li><a href="/program" class="text-white/55 text-[13px] font-medium hover:text-white transition-colors flex items-center gap-1.5 group"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-chevron-right w-3 h-3 opacity-0 group-hover:opacity-100 -ml-4 group-hover:ml-0 transition-all"><path d="m9 18 6-6-6-6"></path></svg> Program</a></li>
-                                    <li><a href="/donasi" class="text-white/55 text-[13px] font-medium hover:text-white transition-colors flex items-center gap-1.5 group"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-chevron-right w-3 h-3 opacity-0 group-hover:opacity-100 -ml-4 group-hover:ml-0 transition-all"><path d="m9 18 6-6-6-6"></path></svg> Donasi</a></li>
-                                    <li><a href="/laporan" class="text-white/55 text-[13px] font-medium hover:text-white transition-colors flex items-center gap-1.5 group"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-chevron-right w-3 h-3 opacity-0 group-hover:opacity-100 -ml-4 group-hover:ml-0 transition-all"><path d="m9 18 6-6-6-6"></path></svg> Laporan &amp; Keuangan</a></li>
-                                </ul>
-                            </div>
-                            <div>
-                                <h4 class="text-[11px] font-extrabold text-white/40 uppercase tracking-[0.22em] mb-5">Program</h4>
-                                <ul class="space-y-3">
-                                    <li><a href="/program/bakti-guru" class="text-white/55 text-[13px] font-medium hover:text-white transition-colors flex items-center gap-1.5 group"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-chevron-right w-3 h-3 opacity-0 group-hover:opacity-100 -ml-4 group-hover:ml-0 transition-all"><path d="m9 18 6-6-6-6"></path></svg> Bakti Guru</a></li>
-                                    <li><a href="/program/bakti-pendidikan" class="text-white/55 text-[13px] font-medium hover:text-white transition-colors flex items-center gap-1.5 group"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-chevron-right w-3 h-3 opacity-0 group-hover:opacity-100 -ml-4 group-hover:ml-0 transition-all"><path d="m9 18 6-6-6-6"></path></svg> Bakti Pendidikan</a></li>
-                                    <li><a href="/program/bakti-lingkungan" class="text-white/55 text-[13px] font-medium hover:text-white transition-colors flex items-center gap-1.5 group"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-chevron-right w-3 h-3 opacity-0 group-hover:opacity-100 -ml-4 group-hover:ml-0 transition-all"><path d="m9 18 6-6-6-6"></path></svg> Bakti Lingkungan</a></li>
-                                    <li><a href="/program/bakti-kesehatan" class="text-white/55 text-[13px] font-medium hover:text-white transition-colors flex items-center gap-1.5 group"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-chevron-right w-3 h-3 opacity-0 group-hover:opacity-100 -ml-4 group-hover:ml-0 transition-all"><path d="m9 18 6-6-6-6"></path></svg> Bakti Kesehatan</a></li>
-                                    <li><a href="/program/bakti-pangan-gizi" class="text-white/55 text-[13px] font-medium hover:text-white transition-colors flex items-center gap-1.5 group"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-chevron-right w-3 h-3 opacity-0 group-hover:opacity-100 -ml-4 group-hover:ml-0 transition-all"><path d="m9 18 6-6-6-6"></path></svg> Bakti Pangan &amp; Gizi</a></li>
-                                    <li><a href="/program/bakti-bencana" class="text-white/55 text-[13px] font-medium hover:text-white transition-colors flex items-center gap-1.5 group"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-chevron-right w-3 h-3 opacity-0 group-hover:opacity-100 -ml-4 group-hover:ml-0 transition-all"><path d="m9 18 6-6-6-6"></path></svg> Bakti Bencana</a></li>
-                                </ul>
-                            </div>
-                            <div>
-                                <h4 class="text-[11px] font-extrabold text-white/40 uppercase tracking-[0.22em] mb-5">Kontak</h4>
-                                <ul class="space-y-4">
-                                    <li class="flex items-start gap-3 text-white/55 text-[13px]">
-                                        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-map-pin w-4 h-4 shrink-0 mt-0.5 text-white/30"><path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0"></path><circle cx="12" cy="10" r="3"></circle></svg>
-                                        <a href="https://maps.app.goo.gl/bVA5qdGNFRjgWd2d9" target="_blank" class="hover:text-white transition-colors">Jl. RS. Fatmawati Raya No.28 AA 1, RT.1/RW.5, Cipete Sel., Kec. Cilandak, Kota Jakarta Selatan, Daerah Khusus Ibukota Jakarta 12420</a>
-                                    </li>
-                                    <li class="flex items-center gap-3 text-white/55 text-[13px]">
-                                        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-phone w-4 h-4 text-white/30"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"></path></svg>
-                                        0856-104-2026
-                                    </li>
-                                    <li class="flex items-center gap-3 text-white/55 text-[13px]">
-                                        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-mail w-4 h-4 text-white/30"><rect width="20" height="16" x="2" y="4" rx="2"></rect><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"></path></svg>
-                                        adminbaktimerahputih@gmail.com
-                                    </li>
-                                </ul>
-                                <button class="mt-6 inline-flex items-center gap-2 px-4 py-2.5 bg-white/[0.08] hover:bg-white/[0.14] border border-white/10 rounded-full text-[13px] font-semibold transition-colors">
-                                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-download w-4 h-4 text-white/60"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" x2="12" y1="15" y2="3"></line></svg>
-                                    <span class="text-white/70">Unduh Laporan 2025</span>
-                                </button>
-                            </div>
-                        </div>
-                        <div class="pt-8 flex flex-col sm:flex-row items-center justify-between gap-4">
-                            <p class="text-white/30 text-xs">© 2026 Yayasan Bakti Merah Putih. Seluruh hak cipta dilindungi undang-undang.</p>
-                            <div class="flex items-center gap-4 text-white/30 text-xs">
-                                <span class="flex items-center gap-4"><a href="#" class="hover:text-white/60 transition-colors">Kebijakan Privasi</a><span>·</span></span>
-                                <span class="flex items-center gap-4"><a href="#" class="hover:text-white/60 transition-colors">Syarat &amp; Ketentuan</a><span>·</span></span>
-                                <span class="flex items-center gap-4"><a href="/laporan" class="hover:text-white/60 transition-colors">Laporan Keuangan</a></span>
-                            </div>
-                        </div>
-                    </div>
-                </footer>
-
-                <div class="fixed bottom-6 left-1/2 -translate-x-1/2 z-40 sm:hidden">
-                    <button onclick="window.location.href='/register'" class="flex items-center gap-2 px-7 py-4 bg-[#D62828] text-white rounded-full font-extrabold text-sm shadow-[0_18px_40px_-10px_rgba(214,40,40,0.8)] hover:scale-105 transition-transform active:scale-95">
-                        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-user-plus w-4 h-4"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><line x1="19" x2="19" y1="8" y2="14"/><line x1="22" x2="16" y1="11" y2="11"/></svg> Daftar Sekarang
+<body class="min-h-screen bg-[#FAF7F0] text-[#173047] antialiased selection:bg-[#D62828] selection:text-white">
+    <main class="min-h-screen overflow-hidden bg-[#FAF7F0] pb-20 text-[#173047] sm:pb-0">
+        <!-- Sticky Header -->
+        <header id="public-header" class="fixed inset-x-0 top-0 z-50 bg-transparent transition-all duration-300">
+            <div class="mx-auto flex h-[76px] max-w-[1360px] items-center justify-between px-5 lg:px-8">
+                <a aria-label="Bakti Merah Putih - Beranda" class="inline-flex items-center" href="{{ url('/') }}">
+                    <img
+                        id="public-header-logo"
+                        alt="Bakti Merah Putih"
+                        class="h-auto w-[108px] sm:w-[120px]"
+                        src="{{ asset('assets/logo-bmp-white.png') }}"
+                    />
+                </a>
+                <div class="hidden items-center gap-7 lg:flex">
+                    <nav id="public-header-nav" class="flex items-center gap-7 text-xs font-bold text-white/90">
+                        <a class="transition hover:text-[#D62828]" href="#tentang">Tentang Kami</a>
+                        <a class="transition hover:text-[#D62828]" href="#program">Program Donasi</a>
+                        <a class="transition hover:text-[#D62828]" href="#transparansi">Dampak Transparan</a>
+                        @auth
+                            <a class="transition hover:text-[#D62828]" href="{{ auth()->user()->is_admin ? route('admin') : route('dashboard') }}">
+                                {{ auth()->user()->is_admin ? 'Control Center Admin' : 'Dashboard Donatur' }}
+                            </a>
+                        @else
+                            <a class="transition hover:text-[#D62828]" href="{{ route('login') }}">
+                                Portal Masuk / Daftar
+                            </a>
+                        @endauth
+                    </nav>
+                    <button
+                        type="button"
+                        class="rounded-full bg-[#D62828] px-6 py-2.5 text-xs font-bold text-white shadow-md transition hover:bg-[#b91e26] hover:shadow-lg"
+                        onclick="openDesktopDonationModal()"
+                    >
+                        Donasi Sekarang
                     </button>
                 </div>
+                <button
+                    type="button"
+                    id="mobile-menu-toggle"
+                    aria-label="Buka menu"
+                    class="p-2 text-white lg:hidden"
+                    onclick="togglePublicMobileMenu()"
+                >
+                    <svg id="mobile-menu-icon-open" aria-hidden="true" fill="none" height="24" viewBox="0 0 24 24" width="24">
+                        <path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" stroke-linecap="round" stroke-width="2" />
+                    </svg>
+                    <svg id="mobile-menu-icon-close" class="hidden" aria-hidden="true" fill="none" height="24" viewBox="0 0 24 24" width="24">
+                        <path d="m6 6 12 12M18 6 6 18" stroke="currentColor" stroke-linecap="round" stroke-width="2" />
+                    </svg>
+                </button>
+            </div>
+
+            <!-- Mobile Dropdown Drawer -->
+            <div id="public-mobile-menu" class="hidden border-t border-[#12355B]/10 bg-[#FBFAF7] px-6 py-6 shadow-xl lg:hidden">
+                <nav class="flex flex-col gap-1 text-sm font-bold text-[#12355B]">
+                    <a class="py-3 transition hover:text-[#D62828]" href="#tentang" onclick="closePublicMobileMenu()">Tentang Kami</a>
+                    <a class="py-3 transition hover:text-[#D62828]" href="#program" onclick="closePublicMobileMenu()">Program Donasi</a>
+                    <a class="py-3 transition hover:text-[#D62828]" href="#transparansi" onclick="closePublicMobileMenu()">Dampak &amp; Transparansi</a>
+                    @auth
+                        <a class="py-3 text-[#D62828]" href="{{ auth()->user()->is_admin ? route('admin') : route('dashboard') }}" onclick="closePublicMobileMenu()">
+                            {{ auth()->user()->is_admin ? 'Control Center Admin' : 'Dashboard Donatur' }}
+                        </a>
+                    @else
+                        <a class="py-3 text-[#D62828]" href="{{ route('login') }}" onclick="closePublicMobileMenu()">
+                            Portal Masuk / Daftar
+                        </a>
+                    @endauth
+                    <button
+                        type="button"
+                        class="mt-3 rounded-xl bg-[#D62828] px-5 py-3.5 text-center text-sm font-bold text-white"
+                        onclick="closePublicMobileMenu(); openDesktopDonationModal();"
+                    >
+                        Donasi Sekarang
+                    </button>
+                </nav>
+            </div>
+        </header>
+
+        <!-- Hero Section -->
+        <section class="relative isolate min-h-[740px] overflow-hidden bg-[#12355B] pt-24 text-white lg:min-h-[820px]">
+            <div class="absolute inset-0">
+                <img
+                    alt="Anak-anak Indonesia bersama relawan Bakti Merah Putih"
+                    class="h-full w-full object-cover object-center opacity-70"
+                    src="{{ asset('assets/program-sosial.jpeg') }}"
+                />
+                <div class="absolute inset-0 bg-[linear-gradient(90deg,rgba(18,53,91,.97)_0%,rgba(18,53,91,.82)_50%,rgba(18,53,91,.35)_100%)]"></div>
+                <div class="absolute inset-0 bg-[linear-gradient(0deg,rgba(18,53,91,.72),transparent_52%)]"></div>
+            </div>
+            <div class="relative mx-auto flex min-h-[660px] max-w-[1360px] flex-col justify-end px-5 pb-16 lg:min-h-[740px] lg:px-8 lg:pb-20">
+                <div class="max-w-[800px]">
+                    <div class="mb-6 inline-flex items-center gap-3 rounded-full border border-white/15 bg-white/10 px-4 py-2 text-[10px] font-extrabold uppercase tracking-[.2em] text-[#F4AAAA] backdrop-blur-md">
+                        <span class="h-2 w-2 animate-pulse rounded-full bg-[#D62828]"></span>
+                        Yayasan Bakti Merah Putih · Humanitarian Editorial
+                    </div>
+                    <h1 class="font-display text-[2.65rem] font-extrabold leading-[1.06] tracking-[-.04em] sm:text-6xl lg:text-7xl">
+                        Kebaikan nyata
+                        <br class="hidden sm:inline" /> yang
+                        <span class="text-[#F4AAAA] underline decoration-[#D62828]/50 underline-offset-8">
+                            langsung dirasakan
+                        </span>.
+                    </h1>
+                    <p class="mt-7 max-w-[640px] text-base leading-8 text-white/[0.85] sm:text-xl">
+                        Dari pendidikan, kesehatan gratis, aksi tanggap sosial, hingga air bersih.
+                        Setiap bantuan didokumentasikan dan disalurkan tepat sasaran.
+                    </p>
+                    <div class="mt-10 flex flex-wrap items-center gap-4">
+                        <button
+                            type="button"
+                            class="group flex items-center gap-3 rounded-full bg-[#D62828] px-7 py-4 text-sm font-bold text-white shadow-lg transition hover:scale-[1.02] hover:bg-[#b91e26] sm:text-base"
+                            onclick="openDesktopDonationModal()"
+                        >
+                            Salurkan Donasi
+                            <svg aria-hidden="true" class="transition-transform group-hover:translate-x-1" fill="none" height="18" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" viewBox="0 0 24 24" width="18">
+                                <path d="M5 12h14m-5-5 5 5-5 5" />
+                            </svg>
+                        </button>
+                        <a
+                            class="flex items-center gap-3 rounded-full border border-white/30 bg-white/10 px-7 py-4 text-sm font-semibold backdrop-blur-md transition hover:bg-white/20 sm:text-base"
+                            href="#program"
+                        >
+                            Jelajah 4 Program Utama
+                        </a>
+                    </div>
+                </div>
+                <div class="mt-16 grid max-w-[960px] grid-cols-2 gap-6 border-t border-white/20 pt-8 text-white sm:grid-cols-4">
+                    <div class="border-r border-white/20 px-3 pl-0">
+                        <p class="font-display text-2xl font-extrabold sm:text-3xl">4</p>
+                        <p class="mt-1 text-[9px] font-semibold uppercase tracking-[0.14em] text-white/60 sm:text-[10px]">Pilar utama</p>
+                    </div>
+                    <div class="border-r border-white/20 px-3">
+                        <p class="font-display text-2xl font-extrabold sm:text-3xl">100%</p>
+                        <p class="mt-1 text-[9px] font-semibold uppercase tracking-[0.14em] text-white/60 sm:text-[10px]">Swasta independen</p>
+                    </div>
+                    <div class="border-r border-white/20 px-3">
+                        <p class="font-display text-2xl font-extrabold sm:text-3xl">Real</p>
+                        <p class="mt-1 text-[9px] font-semibold uppercase tracking-[0.14em] text-white/60 sm:text-[10px]">Dokumentasi lapangan</p>
+                    </div>
+                    <div class="px-3">
+                        <p class="font-display text-2xl font-extrabold sm:text-3xl">Terbuka</p>
+                        <p class="mt-1 text-[9px] font-semibold uppercase tracking-[0.14em] text-white/60 sm:text-[10px]">Transparan &amp; amanah</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Nilai & Prinsip -->
+        <section class="mx-auto grid max-w-[1360px] gap-10 px-5 py-16 lg:grid-cols-[.85fr_1.15fr] lg:px-8 lg:py-24" id="tentang">
+            <div>
+                <p class="text-[11px] font-extrabold uppercase tracking-[.2em] text-[#D62828]">
+                    Nilai &amp; Prinsip
+                </p>
+                <h2 class="mt-4 max-w-md font-display text-3xl font-extrabold leading-[1.15] tracking-[-.035em] text-[#12355B] sm:text-4xl">
+                    Penyaluran terarah tanpa komersialisasi.
+                </h2>
+                <p class="mt-5 text-sm leading-7 text-[#62758A] sm:text-base">
+                    Bakti Merah Putih menjadi jembatan langsung antara donatur yang peduli dan
+                    masyarakat yang membutuhkan fasilitas dasar kehidupan.
+                </p>
+            </div>
+            <div class="lg:border-l lg:border-[#12355B]/15 lg:pl-12">
+                <p class="text-lg leading-8 text-[#36516F] sm:text-xl">
+                    Setiap program dikurasi melalui verifikasi lapangan, dokumentasi kegiatan,
+                    dan pencatatan donasi yang dapat ditelusuri.
+                </p>
+                <div class="mt-8 grid gap-4 sm:grid-cols-2">
+                    <article class="rounded-2xl border border-[#12355B]/10 bg-white p-5 shadow-sm">
+                        <svg aria-hidden="true" class="mb-4 text-[#D62828]" fill="none" height="28" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" viewBox="0 0 24 24" width="28">
+                            <path d="M12 3 5 6v5c0 5 3 8 7 10 4-2 7-5 7-10V6l-7-3Z" />
+                            <path d="m9 12 2 2 4-4" />
+                        </svg>
+                        <h3 class="font-display text-base font-bold text-[#12355B]">Terverifikasi Lapangan</h3>
+                        <p class="mt-2 text-xs leading-6 text-[#62758A]">Dokumentasi kegiatan dan penerima manfaat diperbarui berkala oleh Tim Bakti Merah Putih.</p>
+                    </article>
+                    <article class="rounded-2xl border border-[#12355B]/10 bg-white p-5 shadow-sm">
+                        <svg aria-hidden="true" class="mb-4 text-[#D62828]" fill="none" height="28" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" viewBox="0 0 24 24" width="28">
+                            <path d="M12 3 5 6v5c0 5 3 8 7 10 4-2 7-5 7-10V6l-7-3Z" />
+                            <path d="m9 12 2 2 4-4" />
+                        </svg>
+                        <h3 class="font-display text-base font-bold text-[#12355B]">Amanah &amp; Transparan</h3>
+                        <p class="mt-2 text-xs leading-6 text-[#62758A]">Donatur terbaru, progres dana, dan legalitas tersedia sebelum Anda berdonasi.</p>
+                    </article>
+                </div>
+            </div>
+        </section>
+
+        <!-- Prinsip Independensi Banner -->
+        <section class="relative z-10 mx-auto max-w-[1360px] px-4 pb-4 sm:px-8">
+            <div class="flex items-start gap-3 rounded-[1.4rem] border border-[#E4B759]/40 bg-[#FFF5DE] p-4 shadow-lg shadow-[#6A4A12]/[0.05] sm:items-center sm:p-5">
+                <div class="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-[#F0B64B] text-[#173047]">
+                    <svg aria-hidden="true" fill="none" height="20" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" viewBox="0 0 24 24" width="20">
+                        <path d="M12 3 5 6v5c0 5 3 8 7 10 4-2 7-5 7-10V6l-7-3Z" />
+                        <path d="m9 12 2 2 4-4" />
+                    </svg>
+                </div>
+                <div>
+                    <p class="text-[10px] font-extrabold uppercase tracking-[0.16em] text-[#8A5D0C]">Prinsip Independensi</p>
+                    <p class="mt-1 text-xs font-bold leading-5 text-[#533B15] sm:text-sm">
+                        100% Gerakan Sosial Murni Swasta — Independen, tidak berafiliasi dengan program pemerintah maupun koperasi mana pun.
+                    </p>
+                </div>
+            </div>
+        </section>
+
+        <!-- Quote Section -->
+        <section class="mx-auto max-w-7xl px-5 py-12 sm:px-8 sm:py-16 lg:px-10">
+            <div class="relative overflow-hidden rounded-[2rem] bg-[#F1E8DA] px-6 py-8 sm:px-10 sm:py-10">
+                <div class="absolute -right-10 -top-16 font-serif text-[14rem] leading-none text-[#C83432]/[0.07]">“</div>
+                <div class="relative max-w-3xl">
+                    <div class="mb-5 h-1 w-12 rounded-full bg-[#C83432]"></div>
+                    <blockquote class="font-display text-xl font-bold leading-relaxed text-[#173047] sm:text-2xl">
+                        “Harta tidak akan berkurang karena sedekah.”
+                    </blockquote>
+                    <p class="mt-4 text-sm leading-6 text-[#647586]">
+                        Sebuah pengingat hangat bahwa setiap yang dibagikan bukan kehilangan,
+                        melainkan jalan untuk menumbuhkan keberkahan dan kepedulian.
+                    </p>
+                    <cite class="mt-5 block text-[10px] font-extrabold uppercase not-italic tracking-[0.16em] text-[#C83432]">
+                        Hadis Riwayat Muslim
+                    </cite>
+                </div>
+            </div>
+        </section>
+
+        <!-- Empat Pilar Gerakan -->
+        <section class="mx-auto max-w-7xl px-5 pb-16 sm:px-8 sm:pb-24 lg:px-10" id="program">
+            <div class="flex items-end justify-between gap-6">
+                <div>
+                    <p class="text-[10px] font-extrabold uppercase tracking-[0.2em] text-[#C83432]">Empat pilar gerakan</p>
+                    <h2 class="mt-3 max-w-xl font-display text-3xl font-extrabold tracking-[-0.03em] text-[#173047] sm:text-4xl">
+                        Pilih dampak yang ingin Anda kuatkan
+                    </h2>
+                </div>
+                <p class="hidden max-w-xs text-right text-xs leading-5 text-[#7B8793] md:block">
+                    Buka setiap program untuk melihat dokumentasi lapangan dan donatur terbaru.
+                </p>
+            </div>
+
+            <div class="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                @forelse($publicPrograms as $idx => $program)
+                    <button
+                        type="button"
+                        class="group overflow-hidden rounded-[1.7rem] bg-white text-left shadow-sm ring-1 ring-[#173047]/[0.08] transition duration-300 hover:-translate-y-1.5 hover:shadow-xl"
+                        onclick="openProgramDetailDrawer({{ $idx }})"
+                    >
+                        <div class="relative aspect-[4/3] overflow-hidden bg-[#EAE4DA]">
+                            <img
+                                alt="{{ $program['title'] }}"
+                                class="h-full w-full object-cover transition duration-500 group-hover:scale-105"
+                                src="{{ $program['imageUrl'] }}"
+                            />
+                            <span class="absolute left-3 top-3 rounded-full bg-white/[0.92] px-2.5 py-1.5 text-[9px] font-extrabold uppercase tracking-wide text-[#C83432] backdrop-blur">
+                                {{ $program['badge'] }}
+                            </span>
+                        </div>
+                        <div class="p-5">
+                            <div class="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.14em] text-[#C83432]">
+                                @if($program['category'] === 'kesehatan')
+                                    <svg aria-hidden="true" fill="none" height="16" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" viewBox="0 0 24 24" width="16"><path d="M8 4h8v16H8zM4 8h16v8H4z" /></svg>
+                                @elseif($program['category'] === 'pendidikan')
+                                    <svg aria-hidden="true" fill="none" height="16" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" viewBox="0 0 24 24" width="16"><path d="M4 5.5A3.5 3.5 0 0 1 7.5 2H11v18H7.5A3.5 3.5 0 0 0 4 23V5.5Z" /><path d="M20 5.5A3.5 3.5 0 0 0 16.5 2H13v18h3.5A3.5 3.5 0 0 1 20 23V5.5Z" /></svg>
+                                @elseif($program['category'] === 'lingkungan')
+                                    <svg aria-hidden="true" fill="none" height="16" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" viewBox="0 0 24 24" width="16"><path d="M12 2S5.5 9.5 5.5 15a6.5 6.5 0 0 0 13 0C18.5 9.5 12 2 12 2Z" /></svg>
+                                @else
+                                    <svg aria-hidden="true" fill="none" height="16" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" viewBox="0 0 24 24" width="16"><path d="M4 13.5V9a1.5 1.5 0 0 1 3 0v3-5a1.5 1.5 0 0 1 3 0v5-6a1.5 1.5 0 0 1 3 0v6-4a1.5 1.5 0 0 1 3 0v6.5" /><path d="M4 13.5c0 5 3.5 8.5 8 8.5s7-3 7-7v-2a1.5 1.5 0 0 0-3 0" /></svg>
+                                @endif
+                                {{ $program['categoryLabel'] }}
+                            </div>
+                            <h3 class="mt-3 line-clamp-2 font-display text-base font-extrabold leading-snug text-[#173047]">
+                                {{ $program['title'] }}
+                            </h3>
+                            <p class="mt-2 line-clamp-2 text-xs leading-5 text-[#7B8793]">
+                                {{ $program['shortDesc'] }}
+                            </p>
+                            <div class="mt-5 h-1.5 overflow-hidden rounded-full bg-[#EAE4DA]">
+                                <div class="h-full rounded-full bg-[#C83432]" style="width: {{ $program['progress'] }}%"></div>
+                            </div>
+                            <div class="mt-2 flex items-center justify-between text-[10px]">
+                                <span class="font-extrabold text-[#173047]">Rp {{ number_format($program['raisedAmount'], 0, ',', '.') }}</span>
+                                <span class="text-[#7B8793]">{{ $program['progress'] }}%</span>
+                            </div>
+                            <div class="mt-5 flex items-center justify-between border-t border-[#173047]/[0.08] pt-4 text-xs font-bold text-[#C83432]">
+                                Lihat detail
+                                <svg aria-hidden="true" fill="none" height="16" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" viewBox="0 0 24 24" width="16">
+                                    <path d="M5 12h14m-5-5 5 5-5 5" />
+                                </svg>
+                            </div>
+                        </div>
+                    </button>
+                @empty
+                    <div class="col-span-full rounded-3xl bg-white p-10 text-center text-sm text-[#647586] shadow-sm">
+                        Belum ada program aktif yang ditampilkan saat ini.
+                    </div>
+                @endforelse
+            </div>
+        </section>
+
+        <!-- Legalitas & Transparansi -->
+        <section class="bg-[#173047] py-16 text-white sm:py-24" id="transparansi">
+            <div class="mx-auto max-w-7xl px-5 sm:px-8 lg:px-10">
+                <div class="grid gap-8 lg:grid-cols-[0.8fr_1.2fr] lg:items-end">
+                    <div>
+                        <p class="text-[10px] font-extrabold uppercase tracking-[0.2em] text-[#F0B64B]">Akuntabilitas yayasan</p>
+                        <h2 class="mt-3 font-display text-3xl font-extrabold tracking-[-0.03em] sm:text-4xl">
+                            Legalitas &amp; Transparansi
+                        </h2>
+                        <p class="mt-4 max-w-md text-sm leading-7 text-white/60">
+                            Kami menampilkan ringkasan dokumen kelembagaan tanpa mengarang nomor atau data sensitif. Pengelola dapat menambahkan pratinjau resmi melalui admin.
+                        </p>
+                    </div>
+                    <div class="grid gap-3 sm:grid-cols-3">
+                        @foreach($legalDocuments as $doc)
+                            <article class="group rounded-[1.6rem] border border-white/[0.12] bg-white/[0.07] p-5 transition hover:-translate-y-1 hover:bg-white/10">
+                                <div class="flex items-start justify-between gap-4">
+                                    <div class="grid h-12 w-12 place-items-center rounded-2xl bg-white text-[#C83432]">
+                                        <svg aria-hidden="true" fill="none" height="23" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" viewBox="0 0 24 24" width="23">
+                                            <path d="M7 3h7l4 4v14H7V3Z" />
+                                            <path d="M14 3v5h5M10 13h5M10 17h5" />
+                                        </svg>
+                                    </div>
+                                    <span class="rounded-full border border-white/15 px-2.5 py-1 text-[9px] font-bold uppercase tracking-[0.16em] text-white/70">
+                                        {{ $doc['badge'] }}
+                                    </span>
+                                </div>
+                                <h3 class="mt-5 font-display text-lg font-extrabold text-white">{{ $doc['title'] }}</h3>
+                                <p class="mt-2 text-xs leading-5 text-white/60">{{ $doc['description'] }}</p>
+                                @if(!empty($doc['href']))
+                                    <a href="{{ $doc['href'] }}" class="mt-5 flex items-center gap-2 border-t border-white/10 pt-4 text-xs font-bold text-white hover:text-[#F0B64B]">
+                                        <svg aria-hidden="true" class="text-[#F0B64B]" fill="none" height="16" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" viewBox="0 0 24 24" width="16">
+                                            <path d="M12 3 5 6v5c0 5 3 8 7 10 4-2 7-5 7-10V6l-7-3Z" />
+                                            <path d="m9 12 2 2 4-4" />
+                                        </svg>
+                                        {{ $doc['status'] }}
+                                    </a>
+                                @else
+                                    <div class="mt-5 flex items-center gap-2 border-t border-white/10 pt-4 text-xs font-bold text-white">
+                                        <svg aria-hidden="true" class="text-[#F0B64B]" fill="none" height="16" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" viewBox="0 0 24 24" width="16">
+                                            <path d="M12 3 5 6v5c0 5 3 8 7 10 4-2 7-5 7-10V6l-7-3Z" />
+                                            <path d="m9 12 2 2 4-4" />
+                                        </svg>
+                                        {{ $doc['status'] }}
+                                    </div>
+                                @endif
+                            </article>
+                        @endforeach
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Bergabung Bersama Kami CTA -->
+        <section class="mx-auto max-w-[1360px] px-5 py-16 sm:px-8 sm:py-24" id="bergabung">
+            <div class="grid overflow-hidden rounded-[2rem] bg-[#D62828] text-white lg:grid-cols-2">
+                <div class="p-7 sm:p-10 lg:p-14">
+                    <p class="text-[10px] font-extrabold uppercase tracking-[0.2em] text-white/[0.65]">Bergabung bersama kami</p>
+                    <h2 class="mt-3 font-display text-3xl font-extrabold leading-tight sm:text-4xl">
+                        Satu langkah kecil Anda hari ini membawa harapan besar.
+                    </h2>
+                    <p class="mt-4 max-w-lg text-sm leading-7 text-white/70">
+                        Pilih bidang atau paket spesifik, tentukan metode pembayaran, lalu pantau penyalurannya secara transparan.
+                    </p>
+                    <div class="mt-7 flex flex-wrap gap-3">
+                        <button
+                            type="button"
+                            class="flex items-center gap-2 rounded-full bg-white px-7 py-4 text-sm font-extrabold text-[#D62828] transition hover:-translate-y-0.5"
+                            onclick="openDesktopDonationModal()"
+                        >
+                            Mulai Donasi
+                            <svg aria-hidden="true" fill="none" height="17" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" viewBox="0 0 24 24" width="17">
+                                <path d="M5 12h14m-5-5 5 5-5 5" />
+                            </svg>
+                        </button>
+                        <a
+                            class="flex items-center rounded-full border border-white/30 px-7 py-4 text-sm font-bold text-white transition hover:bg-white/10"
+                            href="{{ auth()->check() ? route('dashboard') : route('login') }}"
+                        >
+                            {{ auth()->check() ? 'Buka Dashboard Donatur' : 'Masuk / Daftar Donatur' }}
+                        </a>
+                    </div>
+                </div>
+                <div class="relative min-h-72">
+                    <img
+                        alt="Kegiatan sosial Bakti Merah Putih"
+                        class="h-full w-full object-cover"
+                        src="{{ asset('assets/program-sosial.jpeg') }}"
+                    />
+                </div>
+            </div>
+        </section>
+
+        <!-- Footer -->
+        <footer class="border-t border-white/10 bg-[#102A47] px-5 py-12 text-white sm:px-8">
+            <div class="mx-auto max-w-[1360px]">
+                <div class="grid gap-10 border-b border-white/10 pb-10 md:grid-cols-3 lg:grid-cols-4">
+                    <div class="md:col-span-2">
+                        <img
+                            alt="Bakti Merah Putih"
+                            class="h-auto w-[120px]"
+                            src="{{ asset('assets/logo-bmp-white.png') }}"
+                        />
+                        <p class="mt-4 max-w-md text-sm leading-6 text-white/[0.65]">
+                            Gerakan sosial murni swasta dan independen yang menghubungkan donatur
+                            dengan empat pilar bantuan terverifikasi di Indonesia.
+                        </p>
+                        <div class="mt-5 inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-3 py-2 text-[10px] font-bold uppercase tracking-[.14em] text-white/60">
+                            <svg aria-hidden="true" class="text-[#F4AAAA]" fill="none" height="14" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" viewBox="0 0 24 24" width="14">
+                                <path d="M12 3 5 6v5c0 5 3 8 7 10 4-2 7-5 7-10V6l-7-3Z" />
+                                <path d="m9 12 2 2 4-4" />
+                            </svg>
+                            Transparan · Terdokumentasi · Independen
+                        </div>
+                    </div>
+                    <div>
+                        <h3 class="font-display text-sm font-bold uppercase tracking-wider text-[#F4AAAA]">
+                            Program Utama
+                        </h3>
+                        <ul class="mt-4 space-y-2 text-xs text-white/[0.65]">
+                            <li><a class="hover:text-white" href="{{ route('program.bakti-pendidikan') }}">Pendidikan</a></li>
+                            <li><a class="hover:text-white" href="{{ route('program.bakti-kesehatan') }}">Kesehatan Gratis</a></li>
+                            <li><a class="hover:text-white" href="{{ route('program.bakti-bencana') }}">Sosial &amp; Kemanusiaan</a></li>
+                            <li><a class="hover:text-white" href="{{ route('program.bakti-lingkungan') }}">Air Bersih &amp; Lingkungan</a></li>
+                        </ul>
+                    </div>
+                    <div>
+                        <h3 class="font-display text-sm font-bold uppercase tracking-wider text-[#F4AAAA]">
+                            Portal &amp; Informasi
+                        </h3>
+                        <div class="mt-4 flex flex-col gap-2 text-xs text-white/[0.65]">
+                            <a class="hover:text-white" href="{{ route('login') }}">Masuk / Daftar Donatur</a>
+                            <a class="hover:text-white" href="{{ route('admin.login') }}">Portal Pengelola</a>
+                            <a class="hover:text-white" href="{{ route('laporan') }}">Legalitas &amp; Transparansi</a>
+                            <a class="hover:text-white" href="{{ route('artikel') }}">Artikel &amp; Berita</a>
+                            <a class="hover:text-white" href="{{ route('galeri') }}">Galeri Lapangan</a>
+                            <a class="hover:text-white" href="{{ route('relawan') }}">Program Relawan</a>
+                            <a class="hover:text-white" href="{{ route('kontak') }}">Hubungi Kami</a>
+                        </div>
+                    </div>
+                </div>
+                <div class="mt-8 flex flex-col justify-between gap-4 text-[10px] text-white/[0.45] sm:flex-row">
+                    <p>© 2026 Yayasan Bakti Merah Putih. Seluruh hak cipta dilindungi.</p>
+                    <p>100% gerakan sosial murni swasta, tidak berafiliasi dengan program pemerintah.</p>
+                </div>
+            </div>
+        </footer>
+
+        <!-- Mobile Sticky Bottom CTA -->
+        <div class="fixed bottom-0 left-0 right-0 z-40 border-t border-[#173047]/10 bg-[#FFFCF7]/[0.94] p-3 backdrop-blur sm:hidden">
+            <div class="grid grid-cols-[.8fr_1.2fr] gap-2">
+                <a
+                    class="flex items-center justify-center rounded-2xl border border-[#12355B]/[0.12] bg-white px-3 py-3.5 text-xs font-bold text-[#12355B]"
+                    href="{{ auth()->check() ? route('dashboard') : route('login') }}"
+                >
+                    {{ auth()->check() ? 'Dashboard' : 'Masuk / Daftar' }}
+                </a>
+                <button
+                    type="button"
+                    class="flex w-full items-center justify-center gap-2 rounded-2xl bg-[#D62828] px-4 py-3.5 text-xs font-extrabold text-white shadow-lg"
+                    onclick="openDesktopDonationModal()"
+                >
+                    <svg aria-hidden="true" fill="none" height="16" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" viewBox="0 0 24 24" width="16">
+                        <path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8l1.1 1.1L12 21l7.8-7.5 1.1-1.1a5.5 5.5 0 0 0-.1-7.8Z" />
+                    </svg>
+                    Donasi Sekarang
+                </button>
             </div>
         </div>
-    </div>
-    
-    <script>
-        (() => {
-            const header = document.querySelector('header');
-            const logo = document.querySelector('header img');
-            const navLinks = document.querySelectorAll('header nav button');
-            const mobileMenuBtn = document.querySelector('header .xl\\:hidden');
+    </main>
 
-            // Prevent adding multiple listeners on htmx navigation
-            if (!window.hasWelcomeScrollListener) {
-                window.addEventListener('scroll', function() {
-                    if (window.scrollY > 20) {
-                        header.classList.remove('bg-transparent');
-                        header.classList.add('bg-white', 'shadow-sm');
-                        logo.src = '/images/logo2.webp';
-                        
-                        if (mobileMenuBtn) {
-                            mobileMenuBtn.style.color = '#1B1B1B';
-                        }
-                        
-                        navLinks.forEach(link => {
-                            link.classList.remove('text-white/80', 'hover:text-white');
-                        });
+    <!-- Program Detail Slide-Over Drawer -->
+    <div
+        id="program-detail-modal"
+        aria-labelledby="program-detail-title"
+        aria-modal="true"
+        class="hidden fixed inset-0 z-[70] flex items-end justify-center bg-[#142B3D]/[0.65] backdrop-blur-sm lg:items-stretch lg:justify-end"
+        onclick="closeProgramDetailDrawer()"
+        role="dialog"
+    >
+        <article
+            class="max-h-[94dvh] w-full overflow-y-auto rounded-t-[2rem] bg-[#FFFCF7] shadow-2xl lg:max-h-none lg:max-w-2xl lg:rounded-none lg:rounded-l-[2rem]"
+            onclick="event.stopPropagation()"
+        >
+            <div class="sticky top-0 z-20 flex items-center justify-between border-b border-[#173047]/10 bg-[#FFFCF7]/[0.95] px-5 py-4 backdrop-blur sm:px-7">
+                <span class="text-[10px] font-extrabold uppercase tracking-[0.18em] text-[#C83432]">
+                    Detail Program
+                </span>
+                <button
+                    type="button"
+                    aria-label="Tutup detail program"
+                    class="grid h-10 w-10 place-items-center rounded-full bg-[#F1EDE5] text-[#173047]"
+                    onclick="closeProgramDetailDrawer()"
+                >
+                    <svg aria-hidden="true" fill="none" height="19" viewBox="0 0 24 24" width="19">
+                        <path d="m6 6 12 12M18 6 6 18" stroke="currentColor" stroke-linecap="round" stroke-width="2" />
+                    </svg>
+                </button>
+            </div>
+
+            <div class="p-5 pb-28 sm:p-7 sm:pb-28">
+                <div class="flex items-center gap-2 text-xs font-bold text-[#C83432]" id="pd-category-label">
+                    Program Sosial
+                </div>
+                <h2 class="mt-3 font-display text-2xl font-extrabold leading-tight text-[#173047] sm:text-3xl" id="program-detail-title">
+                    Judul Program
+                </h2>
+
+                <div class="mt-6">
+                    <div class="mb-3 flex items-end justify-between gap-4">
+                        <div>
+                            <p class="text-[10px] font-bold uppercase tracking-[0.16em] text-[#7B8793]">
+                                Dokumentasi kegiatan
+                            </p>
+                            <p class="mt-1 text-sm font-bold text-[#173047]">Foto lapangan, bukan stok</p>
+                        </div>
+                        <span class="text-[10px] font-semibold text-[#7B8793]" id="pd-doc-count">
+                            1 foto
+                        </span>
+                    </div>
+                    <div class="no-scrollbar flex snap-x gap-3 overflow-x-auto pb-2" id="pd-doc-list"></div>
+                </div>
+
+                <div class="mt-6 rounded-3xl bg-white p-5 shadow-sm ring-1 ring-[#173047]/[0.08]">
+                    <p class="text-sm leading-7 text-[#536577]" id="pd-description"></p>
+                    <div class="mt-5 h-2 overflow-hidden rounded-full bg-[#EAE4DA]">
+                        <div class="h-full rounded-full bg-[#C83432]" id="pd-progress-bar" style="width: 0%"></div>
+                    </div>
+                    <div class="mt-3 flex items-center justify-between text-xs">
+                        <span class="font-extrabold text-[#173047]" id="pd-raised">Rp 0</span>
+                        <span class="text-[#7B8793]" id="pd-target">dari Rp 0</span>
+                    </div>
+                </div>
+
+                <section class="mt-7">
+                    <div class="mb-3 flex items-center justify-between">
+                        <div>
+                            <p class="text-[10px] font-bold uppercase tracking-[0.16em] text-[#7B8793]">
+                                Transparansi dukungan
+                            </p>
+                            <h3 class="mt-1 font-display text-lg font-extrabold text-[#173047]">
+                                Donatur Terbaru
+                            </h3>
+                        </div>
+                        <span class="flex items-center gap-1 rounded-full bg-[#EAF5EE] px-2.5 py-1 text-[9px] font-extrabold uppercase tracking-wide text-[#246B45]">
+                            <svg aria-hidden="true" fill="none" height="12" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24" width="12">
+                                <path d="m5 12 4 4L19 6" />
+                            </svg>
+                            Verified
+                        </span>
+                    </div>
+                    <div class="overflow-hidden rounded-2xl border border-[#173047]/10 bg-white" id="pd-donors-list"></div>
+                </section>
+            </div>
+
+            <div class="fixed bottom-0 left-0 right-0 z-20 border-t border-[#173047]/10 bg-[#FFFCF7]/[0.95] p-4 backdrop-blur lg:left-auto lg:w-full lg:max-w-2xl">
+                <button
+                    type="button"
+                    id="pd-donate-btn"
+                    class="flex w-full items-center justify-center gap-2 rounded-2xl bg-[#C83432] px-5 py-4 text-sm font-extrabold text-white shadow-lg shadow-[#C83432]/20 transition hover:bg-[#A92326]"
+                >
+                    <svg aria-hidden="true" fill="none" height="17" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" viewBox="0 0 24 24" width="17">
+                        <path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8l1.1 1.1L12 21l7.8-7.5 1.1-1.1a5.5 5.5 0 0 0-.1-7.8Z" />
+                    </svg>
+                    Donasi untuk program ini
+                </button>
+            </div>
+        </article>
+    </div>
+
+    @include('components.desktop-donation-modal')
+
+    <script>
+        (function () {
+            const programsData = @json($publicPrograms);
+            let mobileMenuOpen = false;
+            let activeProgram = null;
+
+            const header = document.getElementById('public-header');
+            const logo = document.getElementById('public-header-logo');
+            const nav = document.getElementById('public-header-nav');
+            const toggleBtn = document.getElementById('mobile-menu-toggle');
+            const mobileDrawer = document.getElementById('public-mobile-menu');
+            const iconOpen = document.getElementById('mobile-menu-icon-open');
+            const iconClose = document.getElementById('mobile-menu-icon-close');
+
+            function updateHeaderState() {
+                const scrolled = window.scrollY > 24 || mobileMenuOpen;
+                if (header) {
+                    header.className = scrolled
+                        ? 'fixed inset-x-0 top-0 z-50 border-b border-[#12355B]/10 bg-[#FBFAF7]/[0.95] shadow-[0_8px_30px_rgba(18,53,91,.08)] backdrop-blur-lg transition-all duration-300'
+                        : 'fixed inset-x-0 top-0 z-50 bg-transparent transition-all duration-300';
+                }
+                if (logo) {
+                    logo.src = scrolled ? "{{ asset('assets/logo-bmp.png') }}" : "{{ asset('assets/logo-bmp-white.png') }}";
+                }
+                if (nav) {
+                    nav.className = scrolled
+                        ? 'flex items-center gap-7 text-xs font-bold text-[#12355B]'
+                        : 'flex items-center gap-7 text-xs font-bold text-white/90';
+                }
+                if (toggleBtn) {
+                    toggleBtn.className = scrolled ? 'p-2 text-[#12355B] lg:hidden' : 'p-2 text-white lg:hidden';
+                }
+            }
+
+            window.togglePublicMobileMenu = function () {
+                mobileMenuOpen = !mobileMenuOpen;
+                if (mobileDrawer) mobileDrawer.classList.toggle('hidden', !mobileMenuOpen);
+                if (iconOpen) iconOpen.classList.toggle('hidden', mobileMenuOpen);
+                if (iconClose) iconClose.classList.toggle('hidden', !mobileMenuOpen);
+                updateHeaderState();
+            };
+
+            window.closePublicMobileMenu = function () {
+                mobileMenuOpen = false;
+                if (mobileDrawer) mobileDrawer.classList.add('hidden');
+                if (iconOpen) iconOpen.classList.remove('hidden');
+                if (iconClose) iconClose.classList.add('hidden');
+                updateHeaderState();
+            };
+
+            function formatRupiah(value) {
+                return new Intl.NumberFormat('id-ID', {
+                    currency: 'IDR',
+                    maximumFractionDigits: 0,
+                    style: 'currency',
+                }).format(value || 0).replace('Rp', 'Rp ');
+            }
+
+            function formatDate(iso) {
+                try {
+                    return new Intl.DateTimeFormat('id-ID', { day: 'numeric', month: 'short', year: 'numeric' }).format(new Date(iso));
+                } catch (e) {
+                    return '';
+                }
+            }
+
+            function formatDonationTime(iso) {
+                try {
+                    return new Intl.DateTimeFormat('id-ID', {
+                        day: 'numeric',
+                        hour: '2-digit',
+                        minute: '2-digit',
+                        month: 'short',
+                        timeZone: 'Asia/Jakarta',
+                    }).format(new Date(iso));
+                } catch (e) {
+                    return '';
+                }
+            }
+
+            function escapeHtml(str) {
+                return String(str).replace(/[&<>"']/g, function (c) {
+                    return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;' }[c];
+                });
+            }
+
+            window.openProgramDetailDrawer = function (index) {
+                const program = programsData[index];
+                if (!program) return;
+                activeProgram = program;
+
+                document.getElementById('pd-category-label').textContent = program.categoryLabel;
+                document.getElementById('program-detail-title').textContent = program.title;
+                document.getElementById('pd-doc-count').textContent = program.documentation.length + ' foto';
+                document.getElementById('pd-description').textContent = program.description;
+                document.getElementById('pd-progress-bar').style.width = program.progress + '%';
+                document.getElementById('pd-raised').textContent = formatRupiah(program.raisedAmount);
+                document.getElementById('pd-target').textContent = 'dari ' + formatRupiah(program.targetAmount);
+
+                const docList = document.getElementById('pd-doc-list');
+                docList.innerHTML = program.documentation.map(function (item) {
+                    return `
+                        <figure class="w-[86%] shrink-0 snap-center sm:w-[72%]">
+                            <div class="relative aspect-[4/3] overflow-hidden rounded-[1.4rem] bg-[#EAE4DA]">
+                                <img alt="${escapeHtml(item.imageAlt)}" class="h-full w-full object-cover" src="${escapeHtml(item.imageUrl)}" />
+                            </div>
+                            <figcaption class="mt-2 flex items-start justify-between gap-3 text-[10px] leading-4 text-[#647586]">
+                                <span>${escapeHtml(item.caption)}</span>
+                                <span class="shrink-0 font-semibold">${escapeHtml(formatDate(item.date))}</span>
+                            </figcaption>
+                        </figure>
+                    `;
+                }).join('');
+
+                const donorsList = document.getElementById('pd-donors-list');
+                if (program.donors && program.donors.length > 0) {
+                    donorsList.innerHTML = program.donors.map(function (donor) {
+                        return `
+                            <div class="grid grid-cols-[1fr_auto] gap-3 border-b border-[#173047]/[0.08] px-4 py-3.5 last:border-0">
+                                <div class="min-w-0">
+                                    <p class="truncate text-xs font-bold text-[#173047]">${escapeHtml(donor.name)}</p>
+                                    <p class="mt-1 text-[10px] text-[#7B8793]">${escapeHtml(formatDonationTime(donor.date))} WIB</p>
+                                </div>
+                                <div class="text-right">
+                                    <p class="text-xs font-extrabold text-[#C83432]">${escapeHtml(formatRupiah(donor.amount))}</p>
+                                    <p class="mt-1 text-[9px] font-bold text-[#246B45]">Verified</p>
+                                </div>
+                            </div>
+                        `;
+                    }).join('');
+                } else {
+                    donorsList.innerHTML = `
+                        <p class="px-4 py-6 text-center text-xs leading-5 text-[#7B8793]">
+                            Belum ada donasi terverifikasi yang ditampilkan untuk program ini.
+                        </p>
+                    `;
+                }
+
+                document.getElementById('program-detail-modal').classList.remove('hidden');
+            };
+
+            window.closeProgramDetailDrawer = function () {
+                document.getElementById('program-detail-modal').classList.add('hidden');
+            };
+
+            const pdDonateBtn = document.getElementById('pd-donate-btn');
+            if (pdDonateBtn) {
+                pdDonateBtn.addEventListener('click', function () {
+                    const program = activeProgram;
+                    closeProgramDetailDrawer();
+                    if (program) {
+                        openDesktopDonationModal(program.categoryLabel, program.title, program.id);
                     } else {
-                        header.classList.add('bg-transparent');
-                        header.classList.remove('bg-white', 'shadow-sm');
-                        logo.src = '/images/logo.webp';
-                        
-                        if (mobileMenuBtn) {
-                            mobileMenuBtn.style.color = 'white';
-                        }
-                        
-                        navLinks.forEach(link => {
-                            link.classList.add('text-white/80', 'hover:text-white');
-                        });
+                        openDesktopDonationModal();
                     }
                 });
-                window.hasWelcomeScrollListener = true;
             }
+
+            updateHeaderState();
+            window.addEventListener('scroll', updateHeaderState, { passive: true });
         })();
     </script>
-    <script>
-        (() => {
-            const searchInput = document.getElementById('welcomeSearchInput');
-            const filterBtns = document.querySelectorAll('.welcome-category-btn');
-            const allBtn = document.getElementById('welcomeAllBtn');
-            const programContainer = document.getElementById('programContainer');
-            
-            if (programContainer && searchInput) {
-                const cards = programContainer.querySelectorAll('.group.bg-white');
-                let currentSearch = '';
-                let currentCategory = 'all';
-
-                const categoryMap = {
-                    'pendidikan': ['pendidikan', 'beasiswa'],
-                    'sosial & kemanusiaan': ['sosial', 'kemanusiaan', 'pangan', 'bencana'],
-                    'lingkungan': ['lingkungan'],
-                    'kesehatan': ['kesehatan'],
-                    'fasilitas ibadah': ['ibadah', 'fasilitas']
-                };
-
-                function filterWelcomeCards() {
-                    cards.forEach(card => {
-                        const title = card.querySelector('h3')?.textContent.toLowerCase() || '';
-                        const categorySpan = card.querySelector('.absolute.top-4.left-4 span')?.textContent.toLowerCase() || '';
-                        
-                        const matchSearch = title.includes(currentSearch);
-                        
-                        let matchCategory = false;
-                        if (currentCategory === 'all') {
-                            matchCategory = true;
-                        } else {
-                            const allowedTags = categoryMap[currentCategory.toLowerCase()] || [currentCategory.toLowerCase()];
-                            matchCategory = allowedTags.some(tag => categorySpan.includes(tag));
-                        }
-                        
-                        if (matchSearch && matchCategory) {
-                            card.style.display = 'flex';
-                        } else {
-                            card.style.display = 'none';
-                        }
-                    });
-                }
-
-                searchInput.addEventListener('input', (e) => {
-                    currentSearch = e.target.value.toLowerCase();
-                    filterWelcomeCards();
-                });
-
-                function setActiveBtn(btnToActive) {
-                    [allBtn, ...filterBtns].forEach(btn => {
-                        if (btn === btnToActive) {
-                            btn.classList.add('bg-[#D62828]', 'text-white');
-                            btn.classList.remove('text-[#12355B]', 'hover:bg-[#12355B]/5', 'border-[#12355B]/15');
-                            btn.classList.add('border-[#D62828]');
-                        } else {
-                            btn.classList.remove('bg-[#D62828]', 'text-white', 'border-[#D62828]');
-                            btn.classList.add('text-[#12355B]', 'hover:bg-[#12355B]/5', 'border-[#12355B]/15');
-                        }
-                    });
-                }
-
-                allBtn.addEventListener('click', () => {
-                    currentCategory = 'all';
-                    setActiveBtn(allBtn);
-                    filterWelcomeCards();
-                });
-
-                filterBtns.forEach(btn => {
-                    btn.addEventListener('click', () => {
-                        currentCategory = btn.getAttribute('data-category');
-                        setActiveBtn(btn);
-                        filterWelcomeCards();
-                    });
-                });
-            }
-        })();
-    </script>
-    <script>
-        (() => {
-            const slides = document.querySelectorAll('.hero-bg-slide');
-            const indicators = document.querySelectorAll('.hero-indicator');
-            if (slides.length > 0) {
-                let currentSlide = 0;
-                
-                function showSlide(index) {
-                    slides.forEach(slide => {
-                        slide.style.opacity = '0';
-                    });
-                    indicators.forEach(ind => {
-                        ind.classList.remove('w-7', 'bg-white');
-                        ind.classList.add('w-2', 'bg-white/40');
-                    });
-                    
-                    slides[index].style.opacity = '0.62';
-                    indicators[index].classList.remove('w-2', 'bg-white/40');
-                    indicators[index].classList.add('w-7', 'bg-white');
-                }
-                
-                indicators.forEach((ind, i) => {
-                    ind.addEventListener('click', () => {
-                        currentSlide = i;
-                        showSlide(currentSlide);
-                    });
-                });
-                
-                setInterval(() => {
-                    currentSlide = (currentSlide + 1) % slides.length;
-                    showSlide(currentSlide);
-                }, 5000);
-            }
-        })();
-    </script>
-<script>
-    function toggleMobileMenu() {
-        const menu = document.getElementById('mobileMenu');
-        if (menu.classList.contains('hidden')) {
-            menu.classList.remove('hidden');
-            menu.classList.add('flex');
-            document.body.style.overflow = 'hidden';
-        } else {
-            menu.classList.add('hidden');
-            menu.classList.remove('flex');
-            document.body.style.overflow = '';
-        }
-    }
-</script>
 </body>
 </html>

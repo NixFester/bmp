@@ -12,19 +12,76 @@ class AdminController extends Controller
     public function index(Request $request)
     {
         $query = Campaign::with('donations');
-        if ($request->has('search')) {
-            $query->where('name', 'like', '%' . $request->search . '%')
-                  ->orWhere('location', 'like', '%' . $request->search . '%');
+        if ($request->filled('search')) {
+            $search = $request->search;
+            $query->where(function ($q) use ($search) {
+                $q->where('name', 'like', '%' . $search . '%')
+                    ->orWhere('location', 'like', '%' . $search . '%');
+            });
         }
         $campaigns = $query->orderBy('created_at', 'desc')->paginate(20)->withQueryString();
-        
-        $totalDonatur = \App\Models\User::where('is_admin', false)->whereHas('donations', function($q) {
+
+        $totalDonatur = \App\Models\User::where('is_admin', false)->whereHas('donations', function ($q) {
             $q->where('status', 'Berhasil');
         })->count();
         $totalNominal = \App\Models\Donation::where('status', 'Berhasil')->sum('amount');
         $kegiatanAktif = Campaign::where('status', 'Aktif')->count();
-        
-        return view('admin', compact('campaigns', 'totalDonatur', 'totalNominal', 'kegiatanAktif'));
+
+        $allPrograms = Campaign::withSum(['donations' => function ($q) {
+            $q->where('status', 'Berhasil');
+        }], 'amount')->orderByDesc('created_at')->take(20)->get();
+        $totalPrograms = Campaign::count();
+
+        $donationsAll = \App\Models\Donation::with(['user', 'campaign'])
+            ->orderByDesc('created_at')
+            ->take(100)
+            ->get();
+
+        $settledTotal = (int) \App\Models\Donation::where('status', 'Berhasil')->sum('amount');
+        $settledCount = \App\Models\Donation::where('status', 'Berhasil')->count();
+        $unsettledTotal = (int) \App\Models\Donation::where('status', '!=', 'Berhasil')->sum('amount');
+        $unsettledCount = \App\Models\Donation::where('status', '!=', 'Berhasil')->count();
+        $reportCount = \App\Models\Pengeluaran::count();
+
+        $financeTransactions = $donationsAll->map(function (\App\Models\Donation $donation): array {
+            $rawCategory = strtolower((string) ($donation->campaign?->category ?? 'lainnya'));
+            $normalizedCategory = match (true) {
+                str_contains($rawCategory, 'kesehatan') => 'kesehatan',
+                str_contains($rawCategory, 'pendidikan') => 'pendidikan',
+                str_contains($rawCategory, 'sosial') => 'sosial',
+                str_contains($rawCategory, 'lingkungan') => 'lingkungan',
+                str_contains($rawCategory, 'ibadah') => 'ibadah',
+                default => $rawCategory !== '' ? $rawCategory : 'lainnya',
+            };
+
+            return [
+                'id' => (string) $donation->id,
+                'transactionId' => 'BMP-' . str_pad((string) $donation->id, 5, '0', STR_PAD_LEFT),
+                'donatedAt' => $donation->created_at?->toIso8601String() ?? now()->toIso8601String(),
+                'donorName' => $donation->user?->name ?? 'Hamba Allah',
+                'programTitle' => $donation->campaign?->name ?? 'Program Donasi',
+                'category' => $normalizedCategory,
+                'donationType' => in_array((int) $donation->amount, [20000, 50000, 100000], true) ? 'paket' : 'umum',
+                'paymentMethod' => (string) ($donation->payment_method ?: 'QRIS'),
+                'amount' => (int) $donation->amount,
+                'settlementStatus' => $donation->status === 'Berhasil' ? 'settled' : 'unsettled',
+            ];
+        })->values()->all();
+
+        return view('admin', compact(
+            'campaigns',
+            'totalDonatur',
+            'totalNominal',
+            'kegiatanAktif',
+            'allPrograms',
+            'totalPrograms',
+            'settledTotal',
+            'settledCount',
+            'unsettledTotal',
+            'unsettledCount',
+            'reportCount',
+            'financeTransactions'
+        ));
     }
 
     public function kegiatan(Request $request)
