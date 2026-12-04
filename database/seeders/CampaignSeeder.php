@@ -3,79 +3,105 @@
 namespace Database\Seeders;
 
 use App\Models\Campaign;
-use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
 
 class CampaignSeeder extends Seeder
 {
     /**
-     * Run the database seeds.
+     * Seed the 5 canonical programs from the .make design with matching assets.
      */
     public function run(): void
     {
-        Campaign::updateOrCreate(['slug' => 'bakti-kesehatan'], [
-            'name' => 'Terapi Medis Gratis (Listrik & Laser)',
-            'location' => 'Pelosok Desa',
-            'nominal' => 250000000,
-            'rfm_score' => 'A+',
-            'status' => 'Aktif',
-            'category' => 'Kesehatan',
-            'image' => 'images/program-kesehatan.webp',
-            'description' => 'Memfasilitasi terapi laser & elektro-medis gratis bagi penderita pasca-stroke, kelumpuhan, serta balita penyakit bawaan di pelosok.',
-            'label' => 'Darurat Medis',
-            'activity_date' => now()->addDays(5)->format('Y-m-d'),
-        ]);
+        $programs = [
+            [
+                'slug' => 'terapi-medis-gratis',
+                'legacy_slug' => 'bakti-kesehatan',
+                'name' => 'Terapi Medis Gratis (Listrik & Laser) & Pengobatan Pasien Bawaan',
+                'location' => 'Kebumen dan Purworejo, Jawa Tengah',
+                'nominal' => 250000000,
+                'rfm_score' => 'A+',
+                'status' => 'Aktif',
+                'category' => 'Kesehatan',
+                'image' => 'assets/program-kesehatan.png',
+                'description' => 'Memfasilitasi terapi laser dan elektro-medis gratis bagi penderita pasca-stroke, kelumpuhan, serta balita penyakit bawaan di pelosok.',
+                'label' => 'Darurat Medis',
+                'volunteer_target' => 15,
+                'activity_date' => '2026-07-18',
+            ],
+            [
+                'slug' => 'dukungan-guru-honor',
+                'legacy_slug' => 'bakti-pendidikan',
+                'name' => 'Dukungan Insentif Guru Honor & Bantuan Operasional Sekolah Terpencil',
+                'location' => 'Timor Tengah Selatan, Nusa Tenggara Timur',
+                'nominal' => 180000000,
+                'rfm_score' => 'A+',
+                'status' => 'Aktif',
+                'category' => 'Pendidikan',
+                'image' => 'assets/program-pendidikan.png',
+                'description' => 'Apresiasi pahlawan tanpa tanda jasa dan pemenuhan sarana belajar bagi 200 murid di wilayah pelosok Indonesia Timur.',
+                'label' => 'Pendidikan Bersama',
+                'volunteer_target' => 12,
+                'activity_date' => '2026-07-10',
+            ],
+            [
+                'slug' => 'tanggap-sosial-kemanusiaan',
+                'legacy_slug' => 'bakti-bencana',
+                'name' => 'Berbagi Takjil Gratis, Dapur Umum Bencana & Santunan Lansia-Duafa',
+                'location' => 'Sigi, Palu, dan Jakarta Utara',
+                'nominal' => 320000000,
+                'rfm_score' => 'A',
+                'status' => 'Aktif',
+                'category' => 'Sosial & Kemanusiaan',
+                'image' => 'assets/program-sosial.jpeg',
+                'description' => 'Distribusi makanan siap saji, kebutuhan pokok lansia sebatang kara, serta dapur darurat untuk korban bencana alam.',
+                'label' => 'Tanggap Darurat',
+                'volunteer_target' => 25,
+                'activity_date' => '2026-06-25',
+            ],
+            [
+                'slug' => 'sumur-bor-air-bersih',
+                'legacy_slug' => 'bakti-lingkungan',
+                'name' => 'Sumur Bor & Instalasi Air Bersih untuk Daerah Rawan Kekeringan',
+                'location' => 'Nusa Tenggara Timur',
+                'nominal' => 150000000,
+                'rfm_score' => 'A',
+                'status' => 'Aktif',
+                'category' => 'Lingkungan',
+                'image' => 'assets/program-kesehatan.png',
+                'description' => 'Pembangunan sistem filtrasi dan pemipaan air bersih untuk 3 desa di Nusa Tenggara Timur yang mengalami krisis air tahunan.',
+                'label' => 'Infrastruktur Air',
+                'volunteer_target' => 10,
+                'activity_date' => '2026-05-28',
+            ],
+            [
+                'slug' => 'karpet-sajadah-musala',
+                'legacy_slug' => 'bakti-fasilitas',
+                'name' => 'Pengadaan Karpet & Sajadah Musala Terkurasi Non-Komersial',
+                'location' => 'Pedesaan Indonesia',
+                'nominal' => 90000000,
+                'rfm_score' => 'A',
+                'status' => 'Aktif',
+                'category' => 'Fasilitas Ibadah',
+                'image' => 'assets/program-pendidikan.png',
+                'description' => 'Penyediaan karpet dan sajadah berkualitas untuk musala pedesaan yang membutuhkan, dikurasi secara akuntabel tanpa komersialisasi.',
+                'label' => 'Terkurasi Amanah',
+                'volunteer_target' => 8,
+                'activity_date' => '2026-07-15',
+            ],
+        ];
 
-        Campaign::updateOrCreate(['slug' => 'bakti-pendidikan'], [
-            'name' => 'Dukungan Insentif Guru Honor',
-            'location' => 'Indonesia Timur',
-            'nominal' => 180000000,
-            'rfm_score' => 'A+',
-            'status' => 'Aktif',
-            'category' => 'Pendidikan',
-            'image' => 'images/program-guru.webp',
-            'description' => 'Apresiasi pahlawan tanpa tanda jasa dan pemenuhan sarana belajar bagi 200 murid di wilayah pelosok Indonesia Timur.',
-            'label' => 'Pendidikan Bersama',
-            'activity_date' => now()->addDays(10)->format('Y-m-d'),
-        ]);
+        foreach ($programs as $item) {
+            $slug = $item['slug'];
+            $legacySlug = $item['legacy_slug'];
+            unset($item['legacy_slug']);
 
-        Campaign::updateOrCreate(['slug' => 'bakti-bencana'], [
-            'name' => 'Berbagi Takjil Gratis & Santunan Lansia-Duafa',
-            'location' => 'Jakarta Pusat',
-            'nominal' => 320000000,
-            'rfm_score' => 'B',
-            'status' => 'Berjalan',
-            'category' => 'Sosial & Kemanusiaan',
-            'image' => 'images/donasi-bencana.webp',
-            'description' => 'Distribusi makanan siap saji, kebutuhan pokok lansia sebatang kara, serta dapur darurat untuk korban bencana alam.',
-            'label' => 'Tanggap Darurat',
-            'activity_date' => now()->subDays(2)->format('Y-m-d'),
-        ]);
+            $existing = Campaign::whereIn('slug', [$slug, $legacySlug])->first();
 
-        Campaign::updateOrCreate(['slug' => 'bakti-lingkungan'], [
-            'name' => 'Sumur Bor & Instalasi Air Bersih',
-            'location' => 'Nusa Tenggara Timur',
-            'nominal' => 150000000,
-            'rfm_score' => 'A',
-            'status' => 'Aktif',
-            'category' => 'Lingkungan',
-            'image' => 'images/program-lingkungan.webp',
-            'description' => 'Pembangunan sistem filtrasi dan pemipaan air bersih untuk 3 desa di Nusa Tenggara Timur yang mengalami krisis air tahunan.',
-            'label' => 'Infrastruktur Air',
-            'activity_date' => now()->addDays(15)->format('Y-m-d'),
-        ]);
-
-        Campaign::updateOrCreate(['slug' => 'bakti-fasilitas'], [
-            'name' => 'Pengadaan Karpet & Sajadah Musala Terkurasi',
-            'location' => 'Pedesaan',
-            'nominal' => 90000000,
-            'rfm_score' => 'A',
-            'status' => 'Aktif',
-            'category' => 'Fasilitas Ibadah',
-            'image' => 'images/donasi-pendidikan.webp',
-            'description' => 'Penyediaan karpet dan sajadah berkualitas untuk musala pedesaan yang membutuhkan, dikurasi secara akuntabel tanpa komersialisasi.',
-            'label' => 'Terkurasi Amanah',
-            'activity_date' => now()->addDays(20)->format('Y-m-d'),
-        ]);
+            if ($existing) {
+                $existing->update($item);
+            } else {
+                Campaign::create($item);
+            }
+        }
     }
 }

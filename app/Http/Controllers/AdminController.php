@@ -102,21 +102,46 @@ class AdminController extends Controller
         ));
     }
 
-    public function kegiatan(Request $request)
+    public function kegiatan(Request $request): View
     {
-        $query = Campaign::with('donations');
-        if ($request->has('search')) {
-            $query->where('name', 'like', '%'.$request->search.'%')
-                ->orWhere('location', 'like', '%'.$request->search.'%');
-        }
-        $campaigns = $query->orderBy('created_at', 'desc')->paginate(20)->withQueryString();
+        $query = Campaign::withSum(['donations' => function ($q): void {
+            $q->settled();
+        }], 'amount')->withCount('volunteers');
 
-        return view('admin_kegiatan', compact('campaigns'));
+        if ($request->filled('search')) {
+            $search = (string) $request->string('search');
+            $query->where(function ($q) use ($search): void {
+                $q->where('name', 'like', '%'.$search.'%')
+                    ->orWhere('location', 'like', '%'.$search.'%')
+                    ->orWhere('category', 'like', '%'.$search.'%');
+            });
+        }
+
+        if ($request->filled('status')) {
+            $query->where('status', $request->string('status'));
+        }
+
+        if ($request->filled('category')) {
+            $query->where('category', $request->string('category'));
+        }
+
+        $campaigns = $query->orderBy('created_at', 'desc')->paginate(20)->withQueryString();
+        $categories = Campaign::whereNotNull('category')
+            ->where('category', '!=', '')
+            ->distinct()
+            ->orderBy('category')
+            ->pluck('category');
+
+        return view('admin_kegiatan', compact('campaigns', 'categories'));
     }
 
-    public function showKegiatan($id)
+    public function showKegiatan($id): View
     {
-        $campaign = Campaign::with('volunteers')->findOrFail($id);
+        $campaign = Campaign::with('volunteers')
+            ->withSum(['donations' => function ($q): void {
+                $q->settled();
+            }], 'amount')
+            ->findOrFail($id);
 
         return view('admin_kegiatan_detail', compact('campaign'));
     }
@@ -131,7 +156,7 @@ class AdminController extends Controller
             'status' => 'required|string|in:Aktif,Berjalan,Selesai',
             'category' => 'nullable|string|max:255',
             'volunteer_target' => 'nullable|integer|min:0',
-            'image' => 'nullable|image|mimes:jpeg,png,jpg,gif|max:2048',
+            'image' => 'nullable|image|mimes:jpeg,png,jpg,gif,webp|max:2048',
             'description' => 'nullable|string',
             'activity_date' => 'nullable|date',
         ]);
@@ -157,7 +182,7 @@ class AdminController extends Controller
             'status' => 'required|string|in:Aktif,Berjalan,Selesai',
             'category' => 'nullable|string|max:255',
             'volunteer_target' => 'nullable|integer|min:0',
-            'image' => 'nullable|image|mimes:jpeg,png,jpg,gif|max:2048',
+            'image' => 'nullable|image|mimes:jpeg,png,jpg,gif,webp|max:2048',
             'description' => 'nullable|string',
             'activity_date' => 'nullable|date',
         ]);
@@ -185,32 +210,93 @@ class AdminController extends Controller
         return redirect()->back()->with('success', 'Kegiatan berhasil dihapus!');
     }
 
-    public function donatur(Request $request)
+    public function donatur(Request $request): View
     {
         $query = User::where('is_admin', false)
-            ->whereHas('donations', function ($q) {
-                $q->where('status', 'Berhasil');
-            })
-            ->withSum(['donations' => function ($q) {
-                $q->where('status', 'Berhasil');
-            }], 'amount');
+            ->withSum(['donations' => function ($q): void {
+                $q->settled();
+            }], 'amount')
+            ->withCount(['donations' => function ($q): void {
+                $q->settled();
+            }]);
 
-        if ($request->has('search')) {
-            $query->where(function ($q) use ($request) {
-                $q->where('name', 'like', '%'.$request->search.'%')
-                    ->orWhere('email', 'like', '%'.$request->search.'%');
+        if ($request->filled('search')) {
+            $search = (string) $request->string('search');
+            $query->where(function ($q) use ($search): void {
+                $q->where('name', 'like', '%'.$search.'%')
+                    ->orWhere('email', 'like', '%'.$search.'%')
+                    ->orWhere('phone', 'like', '%'.$search.'%');
             });
         }
-        $donors = $query->orderBy('created_at', 'desc')->paginate(20)->withQueryString();
 
-        return view('admin_donatur', compact('donors'));
+        if ($request->filled('verification_status')) {
+            $query->where('verification_status', $request->string('verification_status'));
+        }
+
+        $donors = $query->orderBy('created_at', 'desc')->paginate(20)->withQueryString();
+        $totalDonors = User::where('is_admin', false)->count();
+        $verifiedCount = User::where('is_admin', false)->where('verification_status', 'verified')->count();
+        $pendingCount = User::where('is_admin', false)->where('verification_status', 'pending')->count();
+
+        return view('admin_donatur', compact('donors', 'totalDonors', 'verifiedCount', 'pendingCount'));
     }
 
-    public function transaksi(Request $request)
+    public function transaksi(Request $request): View
     {
-        $donations = Donation::with(['user', 'campaign'])->orderBy('created_at', 'desc')->paginate(20);
+        $query = Donation::with(['user', 'campaign']);
 
-        return view('admin_transaksi', compact('donations'));
+        if ($request->filled('search')) {
+            $search = (string) $request->string('search');
+            $query->where(function ($q) use ($search): void {
+                $q->where('transaction_id', 'like', '%'.$search.'%')
+                    ->orWhere('donor_name', 'like', '%'.$search.'%')
+                    ->orWhereHas('user', function ($uq) use ($search): void {
+                        $uq->where('name', 'like', '%'.$search.'%')
+                            ->orWhere('email', 'like', '%'.$search.'%');
+                    })
+                    ->orWhereHas('campaign', function ($cq) use ($search): void {
+                        $cq->where('name', 'like', '%'.$search.'%');
+                    });
+            });
+        }
+
+        if ($request->filled('status') && in_array($request->status, ['settled', 'unsettled'], true)) {
+            if ($request->status === 'settled') {
+                $query->where('settlement_status', 'settled');
+            } else {
+                $query->where('settlement_status', '!=', 'settled');
+            }
+        }
+
+        if ($request->filled('type') && in_array($request->type, ['umum', 'paket'], true)) {
+            $query->where('donation_type', $request->type);
+        }
+
+        $donations = $query->orderByDesc('donated_at')
+            ->orderByDesc('created_at')
+            ->paginate(20)
+            ->withQueryString();
+
+        $campaigns = Campaign::orderBy('name')->get(['id', 'name']);
+        $donorsList = User::where('is_admin', false)
+            ->select(['id', 'name', 'email'])
+            ->orderBy('name')
+            ->get();
+
+        $settledTotal = (int) Donation::where('settlement_status', 'settled')->sum('amount');
+        $settledCount = Donation::where('settlement_status', 'settled')->count();
+        $unsettledTotal = (int) Donation::where('settlement_status', '!=', 'settled')->sum('amount');
+        $unsettledCount = Donation::where('settlement_status', '!=', 'settled')->count();
+
+        return view('admin_transaksi', compact(
+            'donations',
+            'campaigns',
+            'donorsList',
+            'settledTotal',
+            'settledCount',
+            'unsettledTotal',
+            'unsettledCount'
+        ));
     }
 
     public function updateRelawan(Request $request, $id)
@@ -234,13 +320,16 @@ class AdminController extends Controller
         return redirect()->back()->with('success', 'Data relawan berhasil dihapus!');
     }
 
-    public function galeri(Request $request)
+    public function galeri(Request $request): View
     {
         $query = Gallery::query();
-        if ($request->has('search')) {
-            $query->where('title', 'like', '%'.$request->search.'%')
-                ->orWhere('category', 'like', '%'.$request->search.'%')
-                ->orWhere('description', 'like', '%'.$request->search.'%');
+        if ($request->filled('search')) {
+            $search = (string) $request->string('search');
+            $query->where(function ($q) use ($search): void {
+                $q->where('title', 'like', '%'.$search.'%')
+                    ->orWhere('category', 'like', '%'.$search.'%')
+                    ->orWhere('description', 'like', '%'.$search.'%');
+            });
         }
         $galleries = $query->orderBy('created_at', 'desc')->paginate(20)->withQueryString();
 
@@ -317,12 +406,18 @@ class AdminController extends Controller
         return redirect()->back()->with('success', 'Galeri berhasil dihapus!');
     }
 
-    public function artikel(Request $request)
+    public function artikel(Request $request): View
     {
         $query = Article::query();
-        if ($request->has('search')) {
-            $query->where('title', 'like', '%'.$request->search.'%')
-                ->orWhere('content', 'like', '%'.$request->search.'%');
+        if ($request->filled('search')) {
+            $search = (string) $request->string('search');
+            $query->where(function ($q) use ($search): void {
+                $q->where('title', 'like', '%'.$search.'%')
+                    ->orWhere('content', 'like', '%'.$search.'%');
+            });
+        }
+        if ($request->filled('status') && in_array($request->status, ['published', 'draft'], true)) {
+            $query->where('status', $request->status);
         }
         $articles = $query->orderBy('created_at', 'desc')->paginate(20)->withQueryString();
 
@@ -397,31 +492,52 @@ class AdminController extends Controller
         return redirect()->back()->with('success', 'Artikel berhasil dihapus!');
     }
 
-    public function laporan(Request $request)
+    public function laporan(Request $request): View
     {
-        $year = $request->query('year', date('Y'));
+        $year = (int) $request->query('year', (int) date('Y'));
+        if ($year < 2020 || $year > ((int) date('Y') + 1)) {
+            $year = (int) date('Y');
+        }
 
-        $totalDonations = Donation::whereYear('created_at', $year)
-            ->where('status', 'Berhasil')
+        $totalDonations = Donation::settled()
+            ->whereYear('created_at', $year)
             ->count();
 
-        $totalNominal = Donation::whereYear('created_at', $year)
-            ->where('status', 'Berhasil')
+        $totalNominal = (int) Donation::settled()
+            ->whereYear('created_at', $year)
             ->sum('amount');
+
+        $totalDistributed = (int) DistributionReport::whereYear('report_date', $year)
+            ->sum('distributed_amount');
 
         $totalVolunteers = Volunteer::whereYear('created_at', $year)->count();
         $totalCampaigns = Campaign::whereYear('created_at', $year)->count();
 
-        // Data per bulan untuk grafik (opsional)
         $monthlyDonations = [];
         for ($i = 1; $i <= 12; $i++) {
-            $monthlyDonations[] = Donation::whereYear('created_at', $year)
+            $monthlyDonations[] = (int) Donation::settled()
+                ->whereYear('created_at', $year)
                 ->whereMonth('created_at', $i)
-                ->where('status', 'Berhasil')
                 ->sum('amount');
         }
 
-        return view('admin_laporan', compact('year', 'totalDonations', 'totalNominal', 'totalVolunteers', 'totalCampaigns', 'monthlyDonations'));
+        $topCampaigns = Campaign::withSum(['donations' => function ($q) use ($year): void {
+            $q->settled()->whereYear('created_at', $year);
+        }], 'amount')
+            ->orderByDesc('donations_sum_amount')
+            ->take(6)
+            ->get();
+
+        return view('admin_laporan', compact(
+            'year',
+            'totalDonations',
+            'totalNominal',
+            'totalDistributed',
+            'totalVolunteers',
+            'totalCampaigns',
+            'monthlyDonations',
+            'topCampaigns'
+        ));
     }
 
     private function compressToWebp($file, $diskPath, $isPublic = false)

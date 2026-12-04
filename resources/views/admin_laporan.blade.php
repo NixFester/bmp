@@ -1,173 +1,154 @@
-<!DOCTYPE html>
-<html lang="id">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Dashboard Admin - Bakti Merah Putih</title>
-    
-    <!-- Google Fonts -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
-    
-    <!-- Tailwind CSS -->
-    <script src="https://cdn.tailwindcss.com"></script>
-    <script>
-        tailwind.config = {
-            theme: {
-                extend: {
-                    colors: {
-                        primary: '#D62828',
-                        secondary: '#12355B',
-                        background: '#F4F7FE'
-                    },
-                    fontFamily: {
-                        sans: ['Inter', 'sans-serif'],
-                        heading: ['Plus Jakarta Sans', 'sans-serif'],
-                    }
-                }
-            }
-        }
-    </script>
-    <script src="https://unpkg.com/htmx.org@1.9.12"></script>
-    <script>
-        function toggleModal(modalID) {
-            document.getElementById(modalID).classList.toggle("hidden");
-            document.getElementById(modalID + "-backdrop").classList.toggle("hidden");
-        }
-    </script>
-</head>
-<body class="bg-background text-gray-800 antialiased font-sans flex h-screen overflow-hidden">
+@extends('layouts.admin')
 
-        <!-- Sidebar -->
-    <aside class="w-[280px] bg-secondary flex flex-col h-screen shrink-0 relative overflow-hidden hidden md:flex">
-        <div class="p-8 border-b border-white/10 relative z-10 flex items-center justify-center">
-            <img src="/images/logo.webp" alt="Logo BMP" class="h-16 w-auto object-contain">
-        </div>
-        
-        <nav class="flex-1 py-8 px-4 overflow-y-auto relative z-10 space-y-2">
-            <a href="{{ route('admin') }}" class="flex items-center gap-4 px-4 py-3.5 rounded-xl bg-primary text-white font-bold shadow-lg shadow-red-500/20 transition-all font-medium">
-                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="7" height="9" x="3" y="3" rx="1"></rect><rect width="7" height="5" x="14" y="3" rx="1"></rect><rect width="7" height="9" x="14" y="12" rx="1"></rect><rect width="7" height="5" x="3" y="16" rx="1"></rect></svg>
-                Dashboard
-            </a>
-            <a href="{{ route('admin.kegiatan') }}" class="flex items-center gap-4 px-4 py-3.5 rounded-xl text-white/70 hover:text-white hover:bg-white/10 transition-all font-medium">
-                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"></path></svg>
-                Kegiatan & Kampanye
-            </a>
-            <a href="{{ route('admin.donatur') }}" class="flex items-center gap-4 px-4 py-3.5 rounded-xl text-white/70 hover:text-white hover:bg-white/10 transition-all font-medium">
-                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M22 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
-                Data Donatur
-            </a>
-            <a href="{{ route('admin.galeri') }}" class="flex items-center gap-4 px-4 py-3.5 rounded-xl text-white/70 hover:text-white hover:bg-white/10 transition-all font-medium">
-                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-image"><rect width="18" height="18" x="3" y="3" rx="2" ry="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/></svg>
-                Galeri & Berita
-            </a>
-            <a href="{{ route('admin.artikel') }}" class="flex items-center gap-4 px-4 py-3.5 rounded-xl text-white/70 hover:text-white hover:bg-white/10 transition-all font-medium">
-                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-file-text"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M10 9H8"/><path d="M16 13H8"/><path d="M16 17H8"/></svg>
-                Kelola Artikel
-            </a>
-            <a href="{{ route('admin.transaksi') }}" class="flex items-center gap-4 px-4 py-3.5 rounded-xl text-white/70 hover:text-white hover:bg-white/10 transition-all font-medium">
-                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12V7H5a2 2 0 0 1 0-4h14v4"></path><path d="M3 5v14a2 2 0 0 0 2 2h16v-5"></path><path d="M18 12a2 2 0 0 0 0 4h4v-4Z"></path></svg>
-                Riwayat Transaksi
-            </a>
-        </nav>
-        
-        <div class="p-6 relative z-10">
-            <form method="POST" action="{{ route('logout') }}">
-                @csrf
-                <button type="submit" class="w-full flex items-center justify-center gap-3 px-4 py-3 rounded-xl bg-white/5 text-white hover:bg-red-500 hover:text-white transition-all font-bold">
-                    <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><polyline points="16 17 21 12 16 7"></polyline><line x1="21" x2="9" y1="12" y2="12"></line></svg>
-                    Logout
-                </button>
-            </form>
-        </div>
-    </aside>
+@section('title', 'Laporan Tahunan ' . $year)
+@section('eyebrow', 'Audit & Rekapitulasi')
+@section('heading', 'Laporan Tahunan ' . $year)
 
-    <!-- Main Content -->
-    <main class="flex-1 flex flex-col h-screen overflow-hidden">
-        <!-- Topbar -->
-        <header class="h-20 bg-white shadow-sm flex items-center justify-between px-10 relative z-10 border-b border-gray-100">
-            <div>
-                <h1 class="text-2xl font-extrabold text-secondary font-heading tracking-tight">Laporan Tahunan: {{ $year }}</h1>
-                <p class="text-sm text-gray-500 font-medium">Ringkasan performa dan dampak platform pada tahun {{ $year }}.</p>
-            </div>
-            <div class="flex items-center gap-6">
-                <div class="relative">
-                    <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-gray-400 hover:text-gray-600 cursor-pointer transition-colors"><path d="M10.268 21a2 2 0 0 0 3.464 0"></path><path d="M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326"></path></svg>
-                    <span class="absolute top-0 right-0 w-2.5 h-2.5 bg-primary rounded-full border-2 border-white"></span>
-                </div>
-                <div class="h-8 w-px bg-gray-200"></div>
-                <div class="flex items-center gap-3 cursor-pointer">
-                    <div class="text-right">
-                        <p class="text-sm font-bold text-secondary">{{ auth()->user()->name ?? 'Adminstrator' }}</p>
-                        <p class="text-xs text-emerald-500 font-semibold">Online</p>
-                    </div>
-                    <img src="https://ui-avatars.com/api/?name={{ urlencode(auth()->user()->name ?? 'Admin') }}&background=D62828&color=fff" alt="Admin" class="w-10 h-10 rounded-xl shadow-sm">
+@section('header-actions')
+    <a
+        href="{{ route('admin.reports.export', ['format' => 'pdf', 'period' => 'semua']) }}"
+        class="rounded-xl bg-[#d62828] px-3.5 py-2 text-xs font-bold text-white shadow-sm transition hover:bg-[#b91e26]"
+    >
+        Unduh PDF Audit
+    </a>
+    <a
+        href="{{ route('admin.reports.export', ['format' => 'excel', 'period' => 'semua']) }}"
+        class="hidden rounded-xl border border-[#12355b]/15 bg-white px-3.5 py-2 text-xs font-bold text-[#12355b] transition hover:bg-[#f1eee8] sm:inline-flex"
+    >
+        Ekspor CSV
+    </a>
+@endsection
+
+@section('content')
+    @php
+        $monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+        $maxMonth = max(array_merge([1], $monthlyDonations));
+        $currentYear = (int) date('Y');
+        $startYear = 2024;
+    @endphp
+
+    <!-- Year Filter Bar -->
+    <section class="flex flex-col justify-between gap-4 rounded-3xl border border-[#12355b]/10 bg-white p-5 shadow-sm sm:flex-row sm:items-center">
+        <div>
+            <p class="text-[10px] font-extrabold uppercase tracking-[.16em] text-[#d62828]">Periode Laporan</p>
+            <h2 class="mt-1 font-display text-lg font-extrabold">Rekap Performa Tahun {{ $year }}</h2>
+            <p class="mt-0.5 text-xs text-[#62758a]">Angka dihitung hanya dari transaksi donasi berstatus Settled.</p>
+        </div>
+        <form action="{{ route('admin.laporan') }}" method="GET" class="flex items-center gap-2">
+            <select
+                name="year"
+                aria-label="Pilih tahun laporan"
+                class="rounded-xl border border-[#12355b]/15 bg-[#f8f8f7] px-4 py-2.5 text-xs font-bold outline-none focus:border-[#d62828]"
+            >
+                @for($y = $currentYear; $y >= $startYear; $y--)
+                    <option value="{{ $y }}" {{ (int) $year === $y ? 'selected' : '' }}>Tahun {{ $y }}</option>
+                @endfor
+            </select>
+            <button type="submit" class="rounded-xl bg-[#12355b] px-4 py-2.5 text-xs font-bold text-white transition hover:bg-[#102a47]">
+                Terapkan
+            </button>
+        </form>
+    </section>
+
+    <!-- 4 Accent-Bar KPI Stat Cards -->
+    <section class="mt-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <article class="relative overflow-hidden rounded-2xl border border-[#12355b]/10 bg-white p-5 shadow-sm">
+            <span class="absolute inset-y-0 left-0 w-1 bg-[#16a34a]"></span>
+            <p class="text-xs font-bold text-[#62758a]">Dana Terkumpul ({{ $year }})</p>
+            <p class="mt-2 font-display text-2xl font-extrabold">Rp {{ number_format($totalNominal, 0, ',', '.') }}</p>
+            <p class="mt-1 text-[11px] text-[#8192a3]">{{ number_format($totalDonations, 0, ',', '.') }} transaksi settled</p>
+        </article>
+        <article class="relative overflow-hidden rounded-2xl border border-[#12355b]/10 bg-white p-5 shadow-sm">
+            <span class="absolute inset-y-0 left-0 w-1 bg-[#d62828]"></span>
+            <p class="text-xs font-bold text-[#62758a]">Dana Disalurkan ({{ $year }})</p>
+            <p class="mt-2 font-display text-2xl font-extrabold">Rp {{ number_format($totalDistributed, 0, ',', '.') }}</p>
+            <p class="mt-1 text-[11px] text-[#8192a3]">Tercatat pada laporan penyaluran</p>
+        </article>
+        <article class="relative overflow-hidden rounded-2xl border border-[#12355b]/10 bg-white p-5 shadow-sm">
+            <span class="absolute inset-y-0 left-0 w-1 bg-[#12355b]"></span>
+            <p class="text-xs font-bold text-[#62758a]">Program Diluncurkan</p>
+            <p class="mt-2 font-display text-2xl font-extrabold">{{ number_format($totalCampaigns, 0, ',', '.') }}</p>
+            <p class="mt-1 text-[11px] text-[#8192a3]">Program dibuat pada {{ $year }}</p>
+        </article>
+        <article class="relative overflow-hidden rounded-2xl border border-[#12355b]/10 bg-white p-5 shadow-sm">
+            <span class="absolute inset-y-0 left-0 w-1 bg-[#d4a017]"></span>
+            <p class="text-xs font-bold text-[#62758a]">Relawan Mendaftar</p>
+            <p class="mt-2 font-display text-2xl font-extrabold">{{ number_format($totalVolunteers, 0, ',', '.') }}</p>
+            <p class="mt-1 text-[11px] text-[#8192a3]">Partisipasi relawan {{ $year }}</p>
+        </article>
+    </section>
+
+    <!-- Monthly Chart & Top Programs -->
+    <section class="mt-6 grid gap-6 xl:grid-cols-[1.35fr_.85fr]">
+        <div class="rounded-3xl border border-[#12355b]/10 bg-white p-6 shadow-sm">
+            <div class="flex items-center justify-between gap-4">
+                <div>
+                    <h2 class="font-display text-lg font-extrabold">Tren Donasi Bulanan {{ $year }}</h2>
+                    <p class="mt-0.5 text-xs text-[#62758a]">Distribusi pemasukan settled dari Januari hingga Desember.</p>
                 </div>
             </div>
-        </header>
 
-        <!-- Dashboard Content -->
-        <div class="flex-1 overflow-y-auto p-10">
-            
-            <!-- Filter Section -->
-            <div class="mb-8 flex justify-between items-center bg-white p-6 rounded-2xl shadow-[0_2px_12px_-4px_rgba(0,0,0,0.08)] border border-gray-50">
-                <div class="flex items-center gap-4">
-                    <div class="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center">
-                        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-primary"><rect width="18" height="18" x="3" y="4" rx="2" ry="2"></rect><line x1="16" x2="16" y1="2" y2="6"></line><line x1="8" x2="8" y1="2" y2="6"></line><line x1="3" x2="21" y1="10" y2="10"></line></svg>
+            <div class="mt-6 grid h-60 grid-cols-12 items-end gap-2 border-b border-[#12355b]/10 pb-3">
+                @foreach($monthlyDonations as $idx => $amount)
+                    @php
+                        $pct = $amount > 0 ? max(8, (int) round(($amount / $maxMonth) * 100)) : 4;
+                    @endphp
+                    <div class="group flex h-full flex-col items-center justify-end gap-2">
+                        <div class="relative flex w-full flex-1 items-end justify-center">
+                            <div
+                                title="{{ $monthNames[$idx] }}: Rp {{ number_format($amount, 0, ',', '.') }}"
+                                class="w-full max-w-[28px] rounded-t-lg transition-all {{ $amount > 0 ? 'bg-[#d62828] group-hover:bg-[#12355b]' : 'bg-[#eeeae4]' }}"
+                                style="height: {{ $pct }}%"
+                            ></div>
+                        </div>
+                        <span class="text-[10px] font-bold text-[#62758a]">{{ $monthNames[$idx] }}</span>
                     </div>
-                    <div>
-                        <h3 class="font-bold text-secondary text-lg">Filter Tahun</h3>
-                        <p class="text-sm text-gray-500">Pilih tahun untuk melihat laporan</p>
-                    </div>
-                </div>
-                <form action="{{ route('admin.laporan') }}" method="GET" class="flex gap-3">
-                    <select name="year" class="px-4 py-2.5 bg-gray-50 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent font-semibold text-secondary min-w-[150px]">
-                        @php
-                            $currentYear = date('Y');
-                            $startYear = 2024; // Atau bisa diambil dari donasi pertama
-                        @endphp
-                        @for($y = $currentYear; $y >= $startYear; $y--)
-                            <option value="{{ $y }}" {{ $year == $y ? 'selected' : '' }}>{{ $y }}</option>
-                        @endfor
-                    </select>
-                    <button type="submit" class="px-5 py-2.5 bg-primary text-white font-bold rounded-xl shadow-lg shadow-red-200 hover:-translate-y-0.5 transition-transform">Terapkan</button>
-                </form>
+                @endforeach
             </div>
 
-            <!-- Stats Row -->
-            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-10">
-                <div class="bg-white rounded-2xl p-6 shadow-[0_2px_12px_-4px_rgba(0,0,0,0.08)] border border-gray-50 flex items-center gap-5">
-                    <div class="w-14 h-14 rounded-full bg-blue-50 flex items-center justify-center shrink-0">
-                        <svg xmlns="http://www.w3.org/2000/svg" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-blue-500"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M22 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
+            <div class="mt-4 grid gap-2 sm:grid-cols-3 lg:grid-cols-4">
+                @foreach($monthlyDonations as $idx => $amount)
+                    <div class="rounded-xl bg-[#f8f8f7] px-3 py-2 text-[11px]">
+                        <span class="font-bold text-[#62758a]">{{ $monthNames[$idx] }}:</span>
+                        <span class="font-extrabold text-[#12355b]">Rp {{ number_format($amount, 0, ',', '.') }}</span>
                     </div>
-                    <div>
-                        <p class="text-sm text-gray-500 font-semibold mb-1">Total Donasi (Trx)</p>
-                        <h3 class="text-2xl font-extrabold text-secondary font-heading">{{ number_format($totalDonations, 0, ',', '.') }}</h3>
-                    </div>
-                </div>
-                
-                <div class="bg-white rounded-2xl p-6 shadow-[0_2px_12px_-4px_rgba(0,0,0,0.08)] border border-gray-50 flex items-center gap-5">
-                    <div class="w-14 h-14 rounded-full bg-emerald-50 flex items-center justify-center shrink-0">
-                        <svg xmlns="http://www.w3.org/2000/svg" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-emerald-500"><line x1="12" x2="12" y1="2" y2="22"></line><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"></path></svg>
-                    </div>
-                    <div>
-                        <p class="text-sm text-gray-500 font-semibold mb-1">Total Terkumpul</p>
-                        <h3 class="text-2xl font-extrabold text-secondary font-heading">Rp {{ number_format($totalNominal, 0, ',', '.') }}</h3>
-                    </div>
-                </div>
-                
-                <div class="bg-white rounded-2xl p-6 shadow-[0_2px_12px_-4px_rgba(0,0,0,0.08)] border border-gray-50 flex items-center gap-5">
-                                        <span class="font-extrabold text-[#D62828]">Rp {{ number_format($campaign->donations->where('status', 'Berhasil')->sum('amount'), 0, ',', '.') }}</span>
-                                        <span class="text-xs text-gray-500 font-medium mt-1">Target: Rp {{ number_format($campaign->nominal, 0, ',', '.') }}</span>
-                                    </div>
-                                </td>
-                                <td class="py-5 px-8">
-                                    <span class="inline-flex px-3 py-1 bg-gray-100 text-gray-600 font-bold text-xs rounded-lg border border-gray-200">{{ $campaign->category ?? '-' }}</span>
-                                </td>
-                                <td class="py-5 px-8">
-                                    @if($campaign->status == 'Aktif')
+                @endforeach
+            </div>
         </div>
-    </main>
-</body>
-</html>
+
+        <div class="rounded-3xl border border-[#12355b]/10 bg-white p-6 shadow-sm">
+            <div class="flex items-center justify-between">
+                <div>
+                    <h2 class="font-display text-lg font-extrabold">Program Teratas {{ $year }}</h2>
+                    <p class="mt-0.5 text-xs text-[#62758a]">Berdasarkan donasi settled tahun berjalan.</p>
+                </div>
+                <a href="{{ route('admin.kegiatan') }}" class="text-xs font-bold text-[#d62828] hover:underline">Lihat semua →</a>
+            </div>
+            <div class="mt-5 space-y-4">
+                @forelse($topCampaigns as $camp)
+                    @php
+                        $raised = (int) ($camp->donations_sum_amount ?? 0);
+                        $target = max((int) ($camp->nominal ?? 0), 1);
+                        $pct = min(100, (int) round(($raised / $target) * 100));
+                    @endphp
+                    <div class="rounded-2xl border border-[#12355b]/[0.08] bg-[#f8f8f7] p-4">
+                        <div class="flex items-center justify-between gap-2">
+                            <p class="truncate text-xs font-extrabold text-[#12355b]">{{ $camp->name }}</p>
+                            <span class="shrink-0 text-[11px] font-extrabold text-[#d62828]">{{ $pct }}%</span>
+                        </div>
+                        <div class="mt-2 h-1.5 overflow-hidden rounded-full bg-[#eeeae4]">
+                            <div class="h-full rounded-full bg-[#d62828]" style="width: {{ $pct }}%"></div>
+                        </div>
+                        <p class="mt-2 text-[11px] font-bold text-[#62758a]">
+                            Terkumpul Rp {{ number_format($raised, 0, ',', '.') }}
+                        </p>
+                    </div>
+                @empty
+                    <p class="rounded-2xl bg-[#f8f8f7] p-6 text-center text-xs text-[#62758a]">
+                        Belum ada data program untuk ditampilkan.
+                    </p>
+                @endforelse
+            </div>
+        </div>
+    </section>
+@endsection

@@ -280,4 +280,43 @@ class ProductionBackendTest extends TestCase
         $csvExport->assertStatus(200);
         $this->assertStringContainsString('text/csv', (string) $csvExport->headers->get('content-type'));
     }
+
+    public function test_all_admin_views_share_unified_layout_and_show_zero_donation_donors(): void
+    {
+        $campaign = $this->createCampaign();
+        $zeroDonationDonor = User::factory()->create([
+            'name' => 'Donatur Tanpa Transaksi',
+            'verification_status' => 'verified',
+        ]);
+        $admin = User::factory()->create();
+        $admin->is_admin = true;
+        $admin->save();
+
+        $adminRoutes = [
+            route('admin'),
+            route('admin.kegiatan'),
+            route('admin.kegiatan.show', $campaign->id),
+            route('admin.donatur'),
+            route('admin.transaksi'),
+            route('admin.laporan'),
+            route('admin.penyaluran'),
+            route('admin.dokumentasi'),
+            route('admin.legalitas'),
+            route('admin.galeri'),
+            route('admin.artikel'),
+        ];
+
+        foreach ($adminRoutes as $url) {
+            $response = $this->actingAs($admin)->get($url);
+            $response->assertStatus(200);
+            $response->assertSee('Navigasi Admin');
+            $response->assertSee('Control Center');
+            $response->assertDontSee('ui-avatars.com');
+        }
+
+        $this->actingAs($admin)
+            ->get(route('admin.donatur'))
+            ->assertStatus(200)
+            ->assertSee('Donatur Tanpa Transaksi');
+    }
 }

@@ -1,229 +1,261 @@
-<!DOCTYPE html>
-<html lang="id">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Transaksi Donasi - Admin BMP</title>
-    
-    <!-- Google Fonts -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
-    
-    <!-- Tailwind CSS -->
-    <script src="https://cdn.tailwindcss.com"></script>
-    <script>
-        tailwind.config = {
-            theme: {
-                extend: {
-                    colors: {
-                        primary: '#D62828',
-                        secondary: '#12355B',
-                        background: '#F4F7FE'
-                    },
-                    fontFamily: {
-                        sans: ['Inter', 'sans-serif'],
-                        heading: ['Plus Jakarta Sans', 'sans-serif'],
-                    }
-                }
-            }
-        }
-    </script>
-</head>
-<body class="bg-background text-gray-800 antialiased font-sans flex h-screen overflow-hidden">
+@extends('layouts.admin')
 
-        <!-- Sidebar -->
-    <aside class="w-[280px] bg-secondary flex flex-col h-screen shrink-0 relative overflow-hidden hidden md:flex">
-        <div class="p-8 border-b border-white/10 relative z-10 flex items-center justify-center">
-            <img src="/images/logo.webp" alt="Logo BMP" class="h-16 w-auto object-contain">
-        </div>
-        
-        <nav class="flex-1 py-8 px-4 overflow-y-auto relative z-10 space-y-2">
-            <a href="{{ route('admin') }}" class="flex items-center gap-4 px-4 py-3.5 rounded-xl text-white/70 hover:text-white hover:bg-white/10 transition-all font-medium">
-                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="7" height="9" x="3" y="3" rx="1"></rect><rect width="7" height="5" x="14" y="3" rx="1"></rect><rect width="7" height="9" x="14" y="12" rx="1"></rect><rect width="7" height="5" x="3" y="16" rx="1"></rect></svg>
-                Dashboard
-            </a>
-            <a href="{{ route('admin.kegiatan') }}" class="flex items-center gap-4 px-4 py-3.5 rounded-xl text-white/70 hover:text-white hover:bg-white/10 transition-all font-medium">
-                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"></path></svg>
-                Kegiatan & Kampanye
-            </a>
-            <a href="{{ route('admin.donatur') }}" class="flex items-center gap-4 px-4 py-3.5 rounded-xl text-white/70 hover:text-white hover:bg-white/10 transition-all font-medium">
-                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M22 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
-                Data Donatur
-            </a>
-            <a href="{{ route('admin.galeri') }}" class="flex items-center gap-4 px-4 py-3.5 rounded-xl text-white/70 hover:text-white hover:bg-white/10 transition-all font-medium">
-                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-image"><rect width="18" height="18" x="3" y="3" rx="2" ry="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/></svg>
-                Galeri & Berita
-            </a>
-            <a href="{{ route('admin.artikel') }}" class="flex items-center gap-4 px-4 py-3.5 rounded-xl text-white/70 hover:text-white hover:bg-white/10 transition-all font-medium">
-                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-file-text"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M10 9H8"/><path d="M16 13H8"/><path d="M16 17H8"/></svg>
-                Kelola Artikel
-            </a>
-            <a href="{{ route('admin.transaksi') }}" class="flex items-center gap-4 px-4 py-3.5 rounded-xl bg-primary text-white font-bold shadow-lg shadow-red-500/20 transition-all font-medium">
-                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12V7H5a2 2 0 0 1 0-4h14v4"></path><path d="M3 5v14a2 2 0 0 0 2 2h16v-5"></path><path d="M18 12a2 2 0 0 0 0 4h4v-4Z"></path></svg>
-                Riwayat Transaksi
-            </a>
-        </nav>
-        
-        <div class="p-6 relative z-10">
-            <form method="POST" action="{{ route('logout') }}">
-                @csrf
-                <button type="submit" class="w-full flex items-center justify-center gap-3 px-4 py-3 rounded-xl bg-white/5 text-white hover:bg-red-500 hover:text-white transition-all font-bold">
-                    <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><polyline points="16 17 21 12 16 7"></polyline><line x1="21" x2="9" y1="12" y2="12"></line></svg>
-                    Logout
+@section('title', 'Transaksi Donasi')
+@section('eyebrow', 'Operasional Keuangan')
+@section('heading', 'Riwayat Transaksi Donasi')
+
+@section('header-actions')
+    <a
+        href="{{ route('admin.reports.export', ['format' => 'pdf', 'period' => 'bulanan', 'status' => request('status', 'all'), 'type' => request('type', 'all')]) }}"
+        class="hidden rounded-xl border border-[#12355b]/15 bg-white px-3.5 py-2 text-xs font-bold text-[#12355b] transition hover:bg-[#f1eee8] sm:inline-flex"
+    >
+        Ekspor PDF
+    </a>
+    <a
+        href="{{ route('admin.reports.export', ['format' => 'excel', 'period' => 'bulanan', 'status' => request('status', 'all'), 'type' => request('type', 'all')]) }}"
+        class="hidden rounded-xl border border-[#12355b]/15 bg-white px-3.5 py-2 text-xs font-bold text-[#12355b] transition hover:bg-[#f1eee8] md:inline-flex"
+    >
+        Ekspor CSV
+    </a>
+    <button
+        type="button"
+        onclick="openAdminModal('modal-add-donasi')"
+        class="rounded-xl bg-[#d62828] px-3.5 py-2 text-xs font-bold text-white shadow-sm transition hover:bg-[#b91e26]"
+    >
+        + Catat Donasi
+    </button>
+@endsection
+
+@section('content')
+    <!-- Summary Strip -->
+    <section class="grid gap-4 sm:grid-cols-2">
+        <article class="relative overflow-hidden rounded-2xl border border-[#12355b]/10 bg-white p-5 shadow-sm">
+            <span class="absolute inset-y-0 left-0 w-1 bg-[#16a34a]"></span>
+            <p class="text-xs font-bold text-[#62758a]">Total Dana Settled</p>
+            <p class="mt-2 font-display text-2xl font-extrabold">Rp {{ number_format($settledTotal, 0, ',', '.') }}</p>
+            <p class="mt-1 text-[11px] text-[#8192a3]">{{ $settledCount }} transaksi terverifikasi</p>
+        </article>
+        <article class="relative overflow-hidden rounded-2xl border border-[#12355b]/10 bg-white p-5 shadow-sm">
+            <span class="absolute inset-y-0 left-0 w-1 bg-[#d4a017]"></span>
+            <p class="text-xs font-bold text-[#62758a]">Total Dana Unsettled</p>
+            <p class="mt-2 font-display text-2xl font-extrabold">Rp {{ number_format($unsettledTotal, 0, ',', '.') }}</p>
+            <p class="mt-1 text-[11px] text-[#8192a3]">{{ $unsettledCount }} transaksi menunggu settlement</p>
+        </article>
+    </section>
+
+    <!-- Filter Bar -->
+    <section class="mt-6 rounded-3xl border border-[#12355b]/10 bg-white p-5 shadow-sm">
+        <form action="{{ route('admin.transaksi') }}" method="GET" class="grid gap-3 md:grid-cols-[1.4fr_180px_180px_auto]">
+            <input
+                type="text"
+                name="search"
+                value="{{ request('search') }}"
+                placeholder="Cari ID transaksi, nama donatur, atau program..."
+                class="w-full rounded-xl border border-[#12355b]/15 bg-[#f8f8f7] px-4 py-2.5 text-xs outline-none transition focus:border-[#d62828] focus:bg-white"
+            />
+            <select
+                name="status"
+                class="rounded-xl border border-[#12355b]/15 bg-[#f8f8f7] px-3 py-2.5 text-xs font-bold outline-none focus:border-[#d62828]"
+            >
+                <option value="">Semua Settlement</option>
+                <option value="settled" {{ request('status') === 'settled' ? 'selected' : '' }}>Settled</option>
+                <option value="unsettled" {{ request('status') === 'unsettled' ? 'selected' : '' }}>Unsettled</option>
+            </select>
+            <select
+                name="type"
+                class="rounded-xl border border-[#12355b]/15 bg-[#f8f8f7] px-3 py-2.5 text-xs font-bold outline-none focus:border-[#d62828]"
+            >
+                <option value="">Semua Jenis</option>
+                <option value="umum" {{ request('type') === 'umum' ? 'selected' : '' }}>Donasi Umum</option>
+                <option value="paket" {{ request('type') === 'paket' ? 'selected' : '' }}>Paket Donasi</option>
+            </select>
+            <div class="flex items-center gap-2">
+                <button type="submit" class="rounded-xl bg-[#12355b] px-4 py-2.5 text-xs font-bold text-white transition hover:bg-[#102a47]">
+                    Filter
                 </button>
+                @if(request()->filled('search') || request()->filled('status') || request()->filled('type'))
+                    <a href="{{ route('admin.transaksi') }}" class="rounded-xl border border-[#12355b]/15 px-3.5 py-2.5 text-xs font-bold text-[#62758a] hover:bg-[#f1eee8]">
+                        Reset
+                    </a>
+                @endif
+            </div>
+        </form>
+    </section>
+
+    <!-- Transactions Table -->
+    <section class="mt-6 overflow-hidden rounded-3xl border border-[#12355b]/10 bg-white shadow-sm">
+        <div class="border-b border-[#12355b]/10 px-6 py-5">
+            <h2 class="font-display text-lg font-extrabold">Daftar Transaksi</h2>
+            <p class="mt-0.5 text-xs text-[#62758a]">Menampilkan {{ $donations->count() }} dari {{ $donations->total() }} catatan transaksi.</p>
+        </div>
+
+        <div class="overflow-x-auto">
+            <table class="w-full min-w-[980px] text-left text-xs">
+                <thead class="border-b border-[#12355b]/10 bg-[#f8f8f7] text-[10px] uppercase tracking-wider text-[#8192a3]">
+                    <tr>
+                        <th class="px-5 py-3.5 font-bold">ID &amp; Tanggal</th>
+                        <th class="px-5 py-3.5 font-bold">Donatur</th>
+                        <th class="px-5 py-3.5 font-bold">Program</th>
+                        <th class="px-5 py-3.5 font-bold">Jenis</th>
+                        <th class="px-5 py-3.5 font-bold">Metode</th>
+                        <th class="px-5 py-3.5 font-bold">Nominal</th>
+                        <th class="px-5 py-3.5 font-bold">Settlement</th>
+                        <th class="px-5 py-3.5 text-right font-bold">Aksi</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-[#12355b]/[0.08]">
+                    @forelse($donations as $donation)
+                        @php
+                            $txCode = $donation->transaction_id ?: 'BMP-' . str_pad((string) $donation->id, 5, '0', STR_PAD_LEFT);
+                            $donorDisplay = $donation->donor_name ?: ($donation->user?->name ?? 'Hamba Allah');
+                            $isSettled = $donation->settlement_status === 'settled';
+                            $nextSettlement = $isSettled ? 'unsettled' : 'settled';
+                            $txDate = ($donation->donated_at ?? $donation->created_at)?->format('d M Y, H:i') ?? '-';
+                        @endphp
+                        <tr class="transition hover:bg-[#f8f8f7]">
+                            <td class="px-5 py-4">
+                                <p class="font-extrabold text-[#12355b]">{{ $txCode }}</p>
+                                <p class="mt-0.5 text-[10px] text-[#8192a3]">{{ $txDate }}</p>
+                            </td>
+                            <td class="px-5 py-4">
+                                <p class="font-bold text-[#12355b]">{{ $donorDisplay }}</p>
+                                @if($donation->user?->email)
+                                    <p class="mt-0.5 text-[10px] text-[#8192a3]">{{ $donation->user->email }}</p>
+                                @endif
+                            </td>
+                            <td class="max-w-[230px] px-5 py-4">
+                                <p class="truncate font-bold text-[#12355b]" title="{{ $donation->campaign?->name ?? 'Program Donasi' }}">
+                                    {{ $donation->campaign?->name ?? 'Program Donasi' }}
+                                </p>
+                                <p class="mt-0.5 text-[10px] text-[#8192a3]">{{ $donation->campaign?->category ?? 'Umum' }}</p>
+                            </td>
+                            <td class="px-5 py-4">
+                                <span class="rounded-full bg-[#12355b]/[0.07] px-2.5 py-1 text-[10px] font-bold text-[#12355b]">
+                                    {{ $donation->donation_type === 'paket' ? ($donation->package_label ?: 'Paket') : 'Umum' }}
+                                </span>
+                            </td>
+                            <td class="px-5 py-4">
+                                <span class="rounded-lg border border-[#12355b]/10 bg-[#f8f8f7] px-2.5 py-1 text-[10px] font-bold text-[#62758a]">
+                                    {{ str_replace('_', ' ', (string) ($donation->payment_method ?: 'QRIS')) }}
+                                </span>
+                            </td>
+                            <td class="px-5 py-4 font-extrabold text-[#d62828]">
+                                Rp {{ number_format((int) $donation->amount, 0, ',', '.') }}
+                            </td>
+                            <td class="px-5 py-4">
+                                @if($isSettled)
+                                    <span class="rounded-full bg-[#16a34a]/10 px-2.5 py-1 text-[10px] font-extrabold text-[#16813d]">Settled</span>
+                                @else
+                                    <span class="rounded-full bg-[#d4a017]/[0.12] px-2.5 py-1 text-[10px] font-extrabold text-[#8a6910]">Unsettled</span>
+                                @endif
+                            </td>
+                            <td class="px-5 py-4 text-right">
+                                <form action="{{ route('admin.transaksi.settlement', $donation) }}" method="POST" class="inline">
+                                    @csrf
+                                    @method('PATCH')
+                                    <input type="hidden" name="settlement_status" value="{{ $nextSettlement }}" />
+                                    <button
+                                        type="submit"
+                                        class="{{ $isSettled ? 'rounded-lg border border-[#12355b]/15 px-2.5 py-1.5 text-[10px] font-bold text-[#62758a] hover:bg-[#f1eee8]' : 'rounded-lg bg-[#16a34a] px-2.5 py-1.5 text-[10px] font-bold text-white hover:bg-[#15803d]' }}"
+                                    >
+                                        {{ $isSettled ? 'Set Unsettled' : 'Verifikasi Settle' }}
+                                    </button>
+                                </form>
+                            </td>
+                        </tr>
+                    @empty
+                        <tr>
+                            <td colspan="8" class="px-5 py-12 text-center text-xs text-[#62758a]">
+                                Belum ada transaksi yang sesuai filter.
+                            </td>
+                        </tr>
+                    @endforelse
+                </tbody>
+            </table>
+        </div>
+
+        @if($donations->hasPages())
+            <div class="border-t border-[#12355b]/10 px-6 py-4">
+                {{ $donations->links() }}
+            </div>
+        @endif
+    </section>
+@endsection
+
+@push('modals')
+    <!-- Modal Catat Donasi Manual -->
+    <div data-admin-modal class="hidden fixed inset-0 z-50 flex items-center justify-center bg-[#102a47]/60 p-4 backdrop-blur-sm" id="modal-add-donasi" onclick="closeAdminModal('modal-add-donasi')">
+        <div class="max-h-[92vh] w-full max-w-xl overflow-y-auto rounded-3xl bg-[#FBFAF7] shadow-2xl" onclick="event.stopPropagation()">
+            <div class="flex items-center justify-between border-b border-[#12355b]/10 px-6 py-5 sm:px-8">
+                <div>
+                    <p class="text-[10px] font-extrabold uppercase tracking-[.18em] text-[#d62828]">Transaksi Masuk</p>
+                    <h3 class="mt-1 font-display text-xl font-extrabold text-[#12355b]">Catat Donasi Manual</h3>
+                </div>
+                <button type="button" onclick="closeAdminModal('modal-add-donasi')" class="grid h-9 w-9 place-items-center rounded-full bg-[#f1eee8] text-[#12355b] hover:bg-[#e5e0d8]">✕</button>
+            </div>
+            <form action="{{ route('admin.transaksi.store') }}" method="POST">
+                @csrf
+                <div class="space-y-4 p-6 sm:p-8">
+                    <div>
+                        <label class="mb-1.5 block text-xs font-bold text-[#12355b]">Program Tujuan</label>
+                        <select name="campaign_id" required class="w-full rounded-xl border border-[#12355b]/15 bg-white px-4 py-3 text-xs font-semibold outline-none focus:border-[#d62828]">
+                            @foreach($campaigns as $prog)
+                                <option value="{{ $prog->id }}">{{ $prog->name }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+                    <div class="grid gap-4 sm:grid-cols-2">
+                        <div>
+                            <label class="mb-1.5 block text-xs font-bold text-[#12355b]">Nama Donatur</label>
+                            <input type="text" name="donor_name" required placeholder="Nama donatur" class="w-full rounded-xl border border-[#12355b]/15 bg-white px-4 py-3 text-xs outline-none focus:border-[#d62828]" />
+                        </div>
+                        <div>
+                            <label class="mb-1.5 block text-xs font-bold text-[#12355b]">Akun Donatur (Opsional)</label>
+                            <select name="user_id" class="w-full rounded-xl border border-[#12355b]/15 bg-white px-4 py-3 text-xs font-semibold outline-none focus:border-[#d62828]">
+                                <option value="">Donasi Offline / Non-akun</option>
+                                @foreach($donorsList as $donorItem)
+                                    <option value="{{ $donorItem->id }}">{{ $donorItem->name }} ({{ $donorItem->email }})</option>
+                                @endforeach
+                            </select>
+                        </div>
+                    </div>
+                    <div class="grid gap-4 sm:grid-cols-2">
+                        <div>
+                            <label class="mb-1.5 block text-xs font-bold text-[#12355b]">Nominal (Rp)</label>
+                            <input type="number" name="amount" min="1000" required placeholder="100000" class="w-full rounded-xl border border-[#12355b]/15 bg-white px-4 py-3 text-xs outline-none focus:border-[#d62828]" />
+                        </div>
+                        <div>
+                            <label class="mb-1.5 block text-xs font-bold text-[#12355b]">Metode Pembayaran</label>
+                            <select name="payment_method" required class="w-full rounded-xl border border-[#12355b]/15 bg-white px-4 py-3 text-xs font-semibold outline-none focus:border-[#d62828]">
+                                <option value="QRIS">QRIS / E-Wallet</option>
+                                <option value="VA_BCA">VA BCA</option>
+                                <option value="TRANSFER_BANK">Transfer Bank</option>
+                                <option value="GOPAY">GoPay / OVO</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="grid gap-4 sm:grid-cols-2">
+                        <div>
+                            <label class="mb-1.5 block text-xs font-bold text-[#12355b]">Jenis Donasi</label>
+                            <select name="donation_type" required class="w-full rounded-xl border border-[#12355b]/15 bg-white px-4 py-3 text-xs font-semibold outline-none focus:border-[#d62828]">
+                                <option value="umum">Donasi Umum</option>
+                                <option value="paket">Paket Donasi</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="mb-1.5 block text-xs font-bold text-[#12355b]">Status Settlement</label>
+                            <select name="settlement_status" required class="w-full rounded-xl border border-[#12355b]/15 bg-white px-4 py-3 text-xs font-semibold outline-none focus:border-[#d62828]">
+                                <option value="settled">Settled</option>
+                                <option value="unsettled">Unsettled</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+                <div class="flex items-center justify-end gap-3 border-t border-[#12355b]/10 bg-white px-6 py-4 sm:px-8">
+                    <button type="button" onclick="closeAdminModal('modal-add-donasi')" class="rounded-xl px-5 py-2.5 text-xs font-bold text-[#62758a] hover:bg-[#f1eee8]">Batal</button>
+                    <button type="submit" class="rounded-xl bg-[#d62828] px-6 py-2.5 text-xs font-bold text-white shadow hover:bg-[#b91e26]">Simpan Transaksi</button>
+                </div>
             </form>
         </div>
-    </aside>
-
-    <!-- Main Content -->
-    <main class="flex-1 flex flex-col h-screen overflow-hidden">
-        <!-- Topbar -->
-        <header class="h-20 bg-white shadow-sm flex items-center justify-between px-10 relative z-10 border-b border-gray-100">
-            <div>
-                <h1 class="text-2xl font-extrabold text-secondary font-heading tracking-tight">Transaksi Donasi</h1>
-                <p class="text-sm text-gray-500 font-medium">Pantau seluruh riwayat transaksi donasi yang masuk ke sistem.</p>
-            </div>
-            <div class="flex items-center gap-6">
-                <div class="relative">
-                    <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-gray-400 hover:text-gray-600 cursor-pointer transition-colors"><path d="M10.268 21a2 2 0 0 0 3.464 0"></path><path d="M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326"></path></svg>
-                    <span class="absolute top-0 right-0 w-2.5 h-2.5 bg-primary rounded-full border-2 border-white"></span>
-                </div>
-                <div class="h-8 w-px bg-gray-200"></div>
-                <div class="flex items-center gap-3 cursor-pointer">
-                    <div class="text-right">
-                        <p class="text-sm font-bold text-secondary">{{ auth()->user()->name ?? 'Administrator' }}</p>
-                        <p class="text-xs text-emerald-500 font-semibold">Online</p>
-                    </div>
-                    <img src="https://ui-avatars.com/api/?name={{ urlencode(auth()->user()->name ?? 'Admin') }}&background=D62828&color=fff" alt="Admin" class="w-10 h-10 rounded-xl shadow-sm">
-                </div>
-            </div>
-        </header>
-
-        <!-- Page Content -->
-        <div class="flex-1 overflow-y-auto p-10">
-            
-            <!-- Transaction Table Section -->
-            <div class="bg-white rounded-3xl shadow-[0_4px_24px_-8px_rgba(0,0,0,0.08)] border border-gray-50 overflow-hidden">
-                <div class="p-8 border-b border-gray-100 flex items-center justify-between bg-white sticky top-0 z-10">
-                    <div>
-                        <h2 class="text-lg font-extrabold text-secondary font-heading">Riwayat Transaksi</h2>
-                        <p class="text-sm text-gray-500 mt-1">Daftar semua donasi dari donatur ke berbagai kegiatan.</p>
-                    </div>
-                    <div class="flex items-center gap-3">
-                        <div class="relative">
-                            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"><circle cx="11" cy="11" r="8"></circle><path d="m21 21-4.3-4.3"></path></svg>
-                            <input type="text" placeholder="Cari donatur / ID..." class="pl-9 pr-4 py-2 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent w-64">
-                        </div>
-                        <button class="flex items-center gap-2 px-4 py-2 bg-white border border-gray-200 text-gray-700 rounded-xl font-bold hover:bg-gray-50 transition-colors text-sm">
-                            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"></polygon></svg>
-                            Filter
-                        </button>
-                    </div>
-                </div>
-                
-                <div class="overflow-x-auto">
-                    <table class="w-full text-left border-collapse">
-                        <thead>
-                            <tr class="bg-gray-50/50">
-                                <th class="py-4 px-8 font-bold text-gray-500 text-sm border-b border-gray-100 uppercase tracking-wider">Tanggal & ID</th>
-                                <th class="py-4 px-8 font-bold text-gray-500 text-sm border-b border-gray-100 uppercase tracking-wider">Donatur</th>
-                                <th class="py-4 px-8 font-bold text-gray-500 text-sm border-b border-gray-100 uppercase tracking-wider">Kegiatan</th>
-                                <th class="py-4 px-8 font-bold text-gray-500 text-sm border-b border-gray-100 uppercase tracking-wider">Nominal</th>
-                                <th class="py-4 px-8 font-bold text-gray-500 text-sm border-b border-gray-100 uppercase tracking-wider">Metode</th>
-                                <th class="py-4 px-8 font-bold text-gray-500 text-sm border-b border-gray-100 uppercase tracking-wider">Status</th>
-                            </tr>
-                        </thead>
-                        <tbody class="divide-y divide-gray-50">
-                            @forelse($donations as $donation)
-                            <tr class="hover:bg-gray-50/50 transition-colors group">
-                                <td class="py-5 px-8">
-                                    <p class="font-bold text-secondary text-sm">{{ $donation->created_at->format('d M Y, H:i') }}</p>
-                                    <p class="text-xs text-gray-400 font-mono mt-1">#TRX-{{ str_pad($donation->id, 5, '0', STR_PAD_LEFT) }}</p>
-                                </td>
-                                <td class="py-5 px-8">
-                                    <div class="flex items-center gap-3">
-                                        <div class="w-8 h-8 rounded-full bg-blue-100 text-blue-700 flex items-center justify-center font-bold text-xs uppercase">
-                                            {{ substr($donation->user->name ?? 'A', 0, 2) }}
-                                        </div>
-                                        <p class="font-bold text-secondary text-sm">{{ $donation->user->name ?? 'Unknown' }}</p>
-                                    </div>
-                                </td>
-                                <td class="py-5 px-8">
-                                    <p class="text-gray-600 font-medium text-sm truncate max-w-[200px]" title="{{ $donation->campaign->name ?? '-' }}">
-                                        {{ $donation->campaign->name ?? '-' }}
-                                    </p>
-                                </td>
-                                <td class="py-5 px-8">
-                                    <p class="font-extrabold text-secondary">Rp {{ number_format($donation->amount, 0, ',', '.') }}</p>
-                                </td>
-                                <td class="py-5 px-8">
-                                    @php
-                                        $pm = strtolower($donation->payment_method ?? 'transfer');
-                                    @endphp
-                                    @if(str_contains($pm, 'gopay'))
-                                        <img src="/logo/GoPay Logo - Colored - zonalogo.com.webp" class="h-4 object-contain" alt="GoPay" title="GoPay">
-                                    @elseif(str_contains($pm, 'dana'))
-                                        <img src="/logo/Dana App Icon - Colored - zonalogo.com.webp" class="h-4 object-contain" alt="DANA" title="DANA">
-                                    @elseif(str_contains($pm, 'bca'))
-                                        <img src="/logo/Bank Central Asia (BCA) Logo - Colored - 818x256 - zonalogo.com.webp" class="h-4 object-contain" alt="BCA" title="BCA">
-                                    @elseif(str_contains($pm, 'ovo'))
-                                        <img src="/logo/OVO Logo - Colored - zonalogo.com.webp" class="h-4 object-contain" alt="OVO" title="OVO">
-                                    @elseif(str_contains($pm, 'shopee') || str_contains($pm, 'spay'))
-                                        <img src="/logo/ShopeePay Logo - Colored - zonalogo.com.webp" class="h-4 object-contain" alt="ShopeePay" title="ShopeePay">
-                                    @elseif(str_contains($pm, 'mandiri'))
-                                        <img src="/logo/Bank Mandiri Logo - Colored - 873x256 - zonalogo.com.webp" class="h-4 object-contain" alt="Mandiri" title="Mandiri">
-                                    @elseif(str_contains($pm, 'bri'))
-                                        <img src="/logo/Bank Rakyat Indonesia (BRI) Logo - Horizontal With Full Name Colored - 505x256 - zonalogo.com.webp" class="h-4 object-contain" alt="BRI" title="BRI">
-                                    @elseif(str_contains($pm, 'bni'))
-                                        <img src="/logo/Bank Negara Indonesia (BNI) Logo - Colored - 883x256 - zonalogo.com.webp" class="h-4 object-contain" alt="BNI" title="BNI">
-                                    @elseif(str_contains($pm, 'bsi') || str_contains($pm, 'syariah'))
-                                        <img src="/logo/Bank BSI Logo - Horizontal Colored - 462x128 - zonalogo.com.webp" class="h-4 object-contain" alt="BSI" title="BSI">
-                                    @elseif(str_contains($pm, 'cimb'))
-                                        <img src="/logo/Bank CIMB Niaga Logo - Colored - 1674x256 - zonalogo.com.webp" class="h-4 object-contain" alt="CIMB Niaga" title="CIMB Niaga">
-                                    @elseif(str_contains($pm, 'permata'))
-                                        <img src="/logo/Bank Permata Logo - Colored - 1032x256 - zonalogo.com.webp" class="h-4 object-contain" alt="Permata" title="Permata">
-                                    @elseif(str_contains($pm, 'linkaja'))
-                                        <img src="/logo/LinkAja Logo - Colored - zonalogo.com.webp" class="h-4 object-contain" alt="LinkAja" title="LinkAja">
-                                    @elseif(str_contains($pm, 'qris'))
-                                        <img src="/logo/QRIS Logo - Black - 675x256 - zonalogo.com.webp" class="h-4 object-contain" alt="QRIS" title="QRIS">
-                                    @elseif(str_contains($pm, 'indomaret'))
-                                        <img src="/logo/Indomaret Logo - Colored - zonalogo.com.webp" class="h-4 object-contain" alt="Indomaret" title="Indomaret">
-                                    @elseif(str_contains($pm, 'alfamart'))
-                                        <img src="/logo/Alfamart Logo - Colored - 800x256 - zonalogo.com.webp" class="h-4 object-contain" alt="Alfamart" title="Alfamart">
-                                    @elseif(str_contains($pm, 'visa'))
-                                        <img src="/logo/Visa Logo - Colored - 792x256 - zonalogo.com.webp" class="h-4 object-contain" alt="Visa" title="Visa">
-                                    @elseif(str_contains($pm, 'mastercard'))
-                                        <img src="/logo/Mastercard Logo - Colored - 415x256 - zonalogo.com.webp" class="h-4 object-contain" alt="Mastercard" title="Mastercard">
-                                    @else
-                                        <span class="text-sm font-medium text-gray-500 border border-gray-200 px-2 py-1 rounded-md">{{ $donation->payment_method ?? 'Transfer' }}</span>
-                                    @endif
-                                </td>
-                                <td class="py-5 px-8">
-                                    @if($donation->status == 'Berhasil')
-                                        <span class="inline-flex px-3 py-1 bg-emerald-50 text-emerald-600 font-bold text-xs rounded-lg border border-emerald-100">Berhasil</span>
-                                    @elseif($donation->status == 'Menunggu')
-                                        <span class="inline-flex px-3 py-1 bg-amber-50 text-amber-600 font-bold text-xs rounded-lg border border-amber-100">Menunggu</span>
-                                    @else
-                                        <span class="inline-flex px-3 py-1 bg-red-50 text-red-600 font-bold text-xs rounded-lg border border-red-100">{{ $donation->status }}</span>
-                                    @endif
-                                </td>
-                            </tr>
-                            @empty
-                            <tr>
-                                <td colspan="6" class="py-12 text-center text-gray-400 font-medium">Belum ada riwayat transaksi.</td>
-                            </tr>
-                            @endforelse
-                        </tbody>
-                    </table>
-                </div>
-                <div class="p-6 border-t border-gray-100">
-                    {{ $donations->links() }}
-                </div>
-            </div>
-            
-        </div>
-    </main>
-
-</body>
-</html>
+    </div>
+@endpush

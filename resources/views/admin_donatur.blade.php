@@ -1,184 +1,283 @@
-<!DOCTYPE html>
-<html lang="id">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Donatur & RFM - Admin BMP</title>
-    
-    <!-- Google Fonts -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
-    
-    <!-- Tailwind CSS -->
-    <script src="https://cdn.tailwindcss.com"></script>
-    <script>
-        tailwind.config = {
-            theme: {
-                extend: {
-                    colors: {
-                        primary: '#D62828',
-                        secondary: '#12355B',
-                        background: '#F4F7FE'
-                    },
-                    fontFamily: {
-                        sans: ['Inter', 'sans-serif'],
-                        heading: ['Plus Jakarta Sans', 'sans-serif'],
-                    }
-                }
-            }
-        }
-    </script>
-</head>
-<body class="bg-background text-gray-800 antialiased font-sans flex h-screen overflow-hidden">
+@extends('layouts.admin')
 
-        <!-- Sidebar -->
-    <aside class="w-[280px] bg-secondary flex flex-col h-screen shrink-0 relative overflow-hidden hidden md:flex">
-        <div class="p-8 border-b border-white/10 relative z-10 flex items-center justify-center">
-            <img src="/images/logo.webp" alt="Logo BMP" class="h-16 w-auto object-contain">
-        </div>
-        
-        <nav class="flex-1 py-8 px-4 overflow-y-auto relative z-10 space-y-2">
-            <a href="{{ route('admin') }}" class="flex items-center gap-4 px-4 py-3.5 rounded-xl text-white/70 hover:text-white hover:bg-white/10 transition-all font-medium">
-                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="7" height="9" x="3" y="3" rx="1"></rect><rect width="7" height="5" x="14" y="3" rx="1"></rect><rect width="7" height="9" x="14" y="12" rx="1"></rect><rect width="7" height="5" x="3" y="16" rx="1"></rect></svg>
-                Dashboard
-            </a>
-            <a href="{{ route('admin.kegiatan') }}" class="flex items-center gap-4 px-4 py-3.5 rounded-xl text-white/70 hover:text-white hover:bg-white/10 transition-all font-medium">
-                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"></path></svg>
-                Kegiatan & Kampanye
-            </a>
-            <a href="{{ route('admin.donatur') }}" class="flex items-center gap-4 px-4 py-3.5 rounded-xl bg-primary text-white font-bold shadow-lg shadow-red-500/20 transition-all font-medium">
-                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M22 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
-                Data Donatur
-            </a>
-            <a href="{{ route('admin.galeri') }}" class="flex items-center gap-4 px-4 py-3.5 rounded-xl text-white/70 hover:text-white hover:bg-white/10 transition-all font-medium">
-                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-image"><rect width="18" height="18" x="3" y="3" rx="2" ry="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/></svg>
-                Galeri & Berita
-            </a>
-            <a href="{{ route('admin.artikel') }}" class="flex items-center gap-4 px-4 py-3.5 rounded-xl text-white/70 hover:text-white hover:bg-white/10 transition-all font-medium">
-                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-file-text"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M10 9H8"/><path d="M16 13H8"/><path d="M16 17H8"/></svg>
-                Kelola Artikel
-            </a>
-            <a href="{{ route('admin.transaksi') }}" class="flex items-center gap-4 px-4 py-3.5 rounded-xl text-white/70 hover:text-white hover:bg-white/10 transition-all font-medium">
-                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12V7H5a2 2 0 0 1 0-4h14v4"></path><path d="M3 5v14a2 2 0 0 0 2 2h16v-5"></path><path d="M18 12a2 2 0 0 0 0 4h4v-4Z"></path></svg>
-                Riwayat Transaksi
-            </a>
-        </nav>
-        
-        <div class="p-6 relative z-10">
-            <form method="POST" action="{{ route('logout') }}">
-                @csrf
-                <button type="submit" class="w-full flex items-center justify-center gap-3 px-4 py-3 rounded-xl bg-white/5 text-white hover:bg-red-500 hover:text-white transition-all font-bold">
-                    <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><polyline points="16 17 21 12 16 7"></polyline><line x1="21" x2="9" y1="12" y2="12"></line></svg>
-                    Logout
+@section('title', 'Data Donatur')
+@section('eyebrow', 'Manajemen Donatur')
+@section('heading', 'Data Donatur & Verifikasi')
+
+@section('header-actions')
+    <a
+        href="{{ route('admin.reports.export', ['format' => 'excel', 'period' => 'semua']) }}"
+        class="hidden rounded-xl border border-[#12355b]/15 bg-white px-3.5 py-2 text-xs font-bold text-[#12355b] transition hover:bg-[#f1eee8] sm:inline-flex"
+    >
+        Ekspor CSV
+    </a>
+    <button
+        type="button"
+        onclick="openAdminModal('modal-add-donatur')"
+        class="rounded-xl bg-[#d62828] px-3.5 py-2 text-xs font-bold text-white shadow-sm transition hover:bg-[#b91e26]"
+    >
+        + Tambah Donatur
+    </button>
+@endsection
+
+@section('content')
+    <!-- Summary Strip -->
+    <section class="grid gap-4 sm:grid-cols-3">
+        <article class="relative overflow-hidden rounded-2xl border border-[#12355b]/10 bg-white p-5 shadow-sm">
+            <span class="absolute inset-y-0 left-0 w-1 bg-[#12355b]"></span>
+            <p class="text-xs font-bold text-[#62758a]">Total Donatur</p>
+            <p class="mt-2 font-display text-2xl font-extrabold">{{ number_format($totalDonors, 0, ',', '.') }}</p>
+            <p class="mt-1 text-[11px] text-[#8192a3]">Seluruh akun non-admin terdaftar</p>
+        </article>
+        <article class="relative overflow-hidden rounded-2xl border border-[#12355b]/10 bg-white p-5 shadow-sm">
+            <span class="absolute inset-y-0 left-0 w-1 bg-[#16a34a]"></span>
+            <p class="text-xs font-bold text-[#62758a]">Terverifikasi</p>
+            <p class="mt-2 font-display text-2xl font-extrabold">{{ number_format($verifiedCount, 0, ',', '.') }}</p>
+            <p class="mt-1 text-[11px] text-[#8192a3]">Akun donatur tervalidasi</p>
+        </article>
+        <article class="relative overflow-hidden rounded-2xl border border-[#12355b]/10 bg-white p-5 shadow-sm">
+            <span class="absolute inset-y-0 left-0 w-1 bg-[#d4a017]"></span>
+            <p class="text-xs font-bold text-[#62758a]">Menunggu Verifikasi</p>
+            <p class="mt-2 font-display text-2xl font-extrabold">{{ number_format($pendingCount, 0, ',', '.') }}</p>
+            <p class="mt-1 text-[11px] text-[#8192a3]">Perlu peninjauan admin</p>
+        </article>
+    </section>
+
+    <!-- Filter Bar -->
+    <section class="mt-6 rounded-3xl border border-[#12355b]/10 bg-white p-5 shadow-sm">
+        <form action="{{ route('admin.donatur') }}" method="GET" class="grid gap-3 md:grid-cols-[1.5fr_220px_auto]">
+            <input
+                type="text"
+                name="search"
+                value="{{ request('search') }}"
+                placeholder="Cari nama, email, atau nomor telepon..."
+                class="w-full rounded-xl border border-[#12355b]/15 bg-[#f8f8f7] px-4 py-2.5 text-xs outline-none transition focus:border-[#d62828] focus:bg-white"
+            />
+            <select
+                name="verification_status"
+                class="rounded-xl border border-[#12355b]/15 bg-[#f8f8f7] px-3 py-2.5 text-xs font-bold outline-none focus:border-[#d62828]"
+            >
+                <option value="">Semua Verifikasi</option>
+                <option value="verified" {{ request('verification_status') === 'verified' ? 'selected' : '' }}>Terverifikasi</option>
+                <option value="pending" {{ request('verification_status') === 'pending' ? 'selected' : '' }}>Menunggu</option>
+                <option value="suspended" {{ request('verification_status') === 'suspended' ? 'selected' : '' }}>Ditangguhkan</option>
+            </select>
+            <div class="flex items-center gap-2">
+                <button type="submit" class="rounded-xl bg-[#12355b] px-4 py-2.5 text-xs font-bold text-white transition hover:bg-[#102a47]">
+                    Filter
                 </button>
+                @if(request()->filled('search') || request()->filled('verification_status'))
+                    <a href="{{ route('admin.donatur') }}" class="rounded-xl border border-[#12355b]/15 px-3.5 py-2.5 text-xs font-bold text-[#62758a] hover:bg-[#f1eee8]">
+                        Reset
+                    </a>
+                @endif
+            </div>
+        </form>
+    </section>
+
+    <!-- Donors Table -->
+    <section class="mt-6 overflow-hidden rounded-3xl border border-[#12355b]/10 bg-white shadow-sm">
+        <div class="border-b border-[#12355b]/10 px-6 py-5">
+            <h2 class="font-display text-lg font-extrabold">Daftar Donatur</h2>
+            <p class="mt-0.5 text-xs text-[#62758a]">Menampilkan {{ $donors->count() }} dari {{ $donors->total() }} donatur.</p>
+        </div>
+
+        <div class="overflow-x-auto">
+            <table class="w-full min-w-[960px] text-left text-xs">
+                <thead class="border-b border-[#12355b]/10 bg-[#f8f8f7] text-[10px] uppercase tracking-wider text-[#8192a3]">
+                    <tr>
+                        <th class="px-5 py-3.5 font-bold">Donatur</th>
+                        <th class="px-5 py-3.5 font-bold">Kontak</th>
+                        <th class="px-5 py-3.5 font-bold">Total Settled</th>
+                        <th class="px-5 py-3.5 font-bold">RFM</th>
+                        <th class="px-5 py-3.5 font-bold">Verifikasi</th>
+                        <th class="px-5 py-3.5 font-bold">Terdaftar</th>
+                        <th class="px-5 py-3.5 text-right font-bold">Aksi</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-[#12355b]/[0.08]">
+                    @forelse($donors as $donor)
+                        @php
+                            $dParts = preg_split('/\s+/', trim((string) $donor->name)) ?: ['D'];
+                            $dInitials = strtoupper(substr($dParts[0] ?? 'D', 0, 1) . substr($dParts[1] ?? '', 0, 1));
+                            $vStatus = $donor->verification_status ?? 'pending';
+                        @endphp
+                        <tr class="transition hover:bg-[#f8f8f7]">
+                            <td class="px-5 py-4">
+                                <div class="flex items-center gap-3">
+                                    <span class="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-[#12355b]/10 text-[11px] font-extrabold text-[#12355b]">
+                                        {{ $dInitials }}
+                                    </span>
+                                    <div>
+                                        <p class="font-bold text-[#12355b]">{{ $donor->name }}</p>
+                                        @if($donor->notes)
+                                            <p class="max-w-[200px] truncate text-[10px] text-[#8192a3]">{{ $donor->notes }}</p>
+                                        @endif
+                                    </div>
+                                </div>
+                            </td>
+                            <td class="px-5 py-4">
+                                <p class="font-medium text-[#12355b]">{{ $donor->email }}</p>
+                                <p class="mt-0.5 text-[11px] text-[#8192a3]">{{ $donor->phone ?: 'Belum ada nomor' }}</p>
+                            </td>
+                            <td class="px-5 py-4">
+                                <p class="font-extrabold text-[#d62828]">Rp {{ number_format((int) ($donor->donations_sum_amount ?? 0), 0, ',', '.') }}</p>
+                                <p class="mt-0.5 text-[10px] text-[#8192a3]">{{ (int) ($donor->donations_count ?? 0) }} transaksi settled</p>
+                            </td>
+                            <td class="px-5 py-4">
+                                @if($donor->rfm_score)
+                                    <span class="inline-flex h-7 w-7 items-center justify-center rounded-lg text-[11px] font-extrabold {{ str_contains((string) $donor->rfm_score, 'A') ? 'bg-[#16a34a]/10 text-[#16813d]' : 'bg-[#12355b]/10 text-[#12355b]' }}">
+                                        {{ $donor->rfm_score }}
+                                    </span>
+                                @else
+                                    <span class="text-[11px] text-[#8192a3]">-</span>
+                                @endif
+                            </td>
+                            <td class="px-5 py-4">
+                                @if($vStatus === 'verified')
+                                    <span class="rounded-full bg-[#16a34a]/10 px-2.5 py-1 text-[10px] font-extrabold text-[#16813d]">Terverifikasi</span>
+                                @elseif($vStatus === 'suspended')
+                                    <span class="rounded-full bg-[#d62828]/10 px-2.5 py-1 text-[10px] font-extrabold text-[#d62828]">Ditangguhkan</span>
+                                @else
+                                    <span class="rounded-full bg-[#d4a017]/[0.12] px-2.5 py-1 text-[10px] font-extrabold text-[#8a6910]">Menunggu</span>
+                                @endif
+                            </td>
+                            <td class="px-5 py-4 text-[#62758a]">
+                                {{ $donor->created_at?->format('d M Y') ?? '-' }}
+                            </td>
+                            <td class="px-5 py-4 text-right">
+                                <button
+                                    type="button"
+                                    data-item="{{ json_encode(['id' => $donor->id, 'name' => $donor->name, 'email' => $donor->email, 'phone' => $donor->phone, 'verification_status' => $vStatus, 'notes' => $donor->notes]) }}"
+                                    onclick="openDonorEditModal(JSON.parse(this.dataset.item))"
+                                    class="rounded-lg border border-[#12355b]/15 px-3 py-1.5 text-[11px] font-bold text-[#12355b] transition hover:bg-[#f1eee8]"
+                                >
+                                    Kelola
+                                </button>
+                            </td>
+                        </tr>
+                    @empty
+                        <tr>
+                            <td colspan="7" class="px-5 py-12 text-center text-xs text-[#62758a]">
+                                Tidak ada data donatur yang cocok.
+                            </td>
+                        </tr>
+                    @endforelse
+                </tbody>
+            </table>
+        </div>
+
+        @if($donors->hasPages())
+            <div class="border-t border-[#12355b]/10 px-6 py-4">
+                {{ $donors->links() }}
+            </div>
+        @endif
+    </section>
+@endsection
+
+@push('modals')
+    <!-- Modal Tambah Donatur -->
+    <div data-admin-modal class="hidden fixed inset-0 z-50 flex items-center justify-center bg-[#102a47]/60 p-4 backdrop-blur-sm" id="modal-add-donatur" onclick="closeAdminModal('modal-add-donatur')">
+        <div class="max-h-[92vh] w-full max-w-lg overflow-y-auto rounded-3xl bg-[#FBFAF7] shadow-2xl" onclick="event.stopPropagation()">
+            <div class="flex items-center justify-between border-b border-[#12355b]/10 px-6 py-5 sm:px-8">
+                <div>
+                    <p class="text-[10px] font-extrabold uppercase tracking-[.18em] text-[#d62828]">Manajemen Donatur</p>
+                    <h3 class="mt-1 font-display text-xl font-extrabold text-[#12355b]">Tambah Donatur Baru</h3>
+                </div>
+                <button type="button" onclick="closeAdminModal('modal-add-donatur')" class="grid h-9 w-9 place-items-center rounded-full bg-[#f1eee8] text-[#12355b] hover:bg-[#e5e0d8]">✕</button>
+            </div>
+            <form action="{{ route('admin.donatur.store') }}" method="POST">
+                @csrf
+                <div class="space-y-4 p-6 sm:p-8">
+                    <div>
+                        <label class="mb-1.5 block text-xs font-bold text-[#12355b]">Nama Lengkap</label>
+                        <input type="text" name="name" required placeholder="Nama donatur" class="w-full rounded-xl border border-[#12355b]/15 bg-white px-4 py-3 text-xs outline-none focus:border-[#d62828]" />
+                    </div>
+                    <div class="grid gap-4 sm:grid-cols-2">
+                        <div>
+                            <label class="mb-1.5 block text-xs font-bold text-[#12355b]">Email</label>
+                            <input type="email" name="email" required placeholder="donatur@email.com" class="w-full rounded-xl border border-[#12355b]/15 bg-white px-4 py-3 text-xs outline-none focus:border-[#d62828]" />
+                        </div>
+                        <div>
+                            <label class="mb-1.5 block text-xs font-bold text-[#12355b]">Telepon</label>
+                            <input type="text" name="phone" placeholder="+62 812..." class="w-full rounded-xl border border-[#12355b]/15 bg-white px-4 py-3 text-xs outline-none focus:border-[#d62828]" />
+                        </div>
+                    </div>
+                    <div>
+                        <label class="mb-1.5 block text-xs font-bold text-[#12355b]">Status Verifikasi</label>
+                        <select name="verification_status" required class="w-full rounded-xl border border-[#12355b]/15 bg-white px-4 py-3 text-xs font-semibold outline-none focus:border-[#d62828]">
+                            <option value="verified">Terverifikasi</option>
+                            <option value="pending">Menunggu Verifikasi</option>
+                            <option value="suspended">Ditangguhkan</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="mb-1.5 block text-xs font-bold text-[#12355b]">Catatan Internal</label>
+                        <textarea name="notes" rows="2" class="w-full rounded-xl border border-[#12355b]/15 bg-white px-4 py-3 text-xs outline-none focus:border-[#d62828]"></textarea>
+                    </div>
+                </div>
+                <div class="flex items-center justify-end gap-3 border-t border-[#12355b]/10 bg-white px-6 py-4 sm:px-8">
+                    <button type="button" onclick="closeAdminModal('modal-add-donatur')" class="rounded-xl px-5 py-2.5 text-xs font-bold text-[#62758a] hover:bg-[#f1eee8]">Batal</button>
+                    <button type="submit" class="rounded-xl bg-[#d62828] px-6 py-2.5 text-xs font-bold text-white shadow hover:bg-[#b91e26]">Simpan Donatur</button>
+                </div>
             </form>
         </div>
-    </aside>
+    </div>
 
-    <!-- Main Content -->
-    <main class="flex-1 flex flex-col h-screen overflow-hidden">
-        <!-- Topbar -->
-        <header class="h-20 bg-white shadow-sm flex items-center justify-between px-10 relative z-10 border-b border-gray-100">
-            <div>
-                <h1 class="text-2xl font-extrabold text-secondary font-heading tracking-tight">Donatur & RFM Score</h1>
-                <p class="text-sm text-gray-500 font-medium">Pantau profil donatur dan tingkat loyalitas (Recency, Frequency, Monetary).</p>
-            </div>
-            <div class="flex items-center gap-6">
-                <div class="relative">
-                    <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-gray-400 hover:text-gray-600 cursor-pointer transition-colors"><path d="M10.268 21a2 2 0 0 0 3.464 0"></path><path d="M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326"></path></svg>
-                    <span class="absolute top-0 right-0 w-2.5 h-2.5 bg-primary rounded-full border-2 border-white"></span>
+    <!-- Modal Kelola Donatur -->
+    <div data-admin-modal class="hidden fixed inset-0 z-50 flex items-center justify-center bg-[#102a47]/60 p-4 backdrop-blur-sm" id="modal-edit-donatur" onclick="closeAdminModal('modal-edit-donatur')">
+        <div class="max-h-[92vh] w-full max-w-lg overflow-y-auto rounded-3xl bg-[#FBFAF7] shadow-2xl" onclick="event.stopPropagation()">
+            <div class="flex items-center justify-between border-b border-[#12355b]/10 px-6 py-5 sm:px-8">
+                <div>
+                    <p class="text-[10px] font-extrabold uppercase tracking-[.18em] text-[#d62828]">Verifikasi &amp; Profil</p>
+                    <h3 class="mt-1 font-display text-xl font-extrabold text-[#12355b]" id="edit-donor-title">Kelola Donatur</h3>
                 </div>
-                <div class="h-8 w-px bg-gray-200"></div>
-                <div class="flex items-center gap-3 cursor-pointer">
-                    <div class="text-right">
-                        <p class="text-sm font-bold text-secondary">{{ auth()->user()->name ?? 'Administrator' }}</p>
-                        <p class="text-xs text-emerald-500 font-semibold">Online</p>
+                <button type="button" onclick="closeAdminModal('modal-edit-donatur')" class="grid h-9 w-9 place-items-center rounded-full bg-[#f1eee8] text-[#12355b] hover:bg-[#e5e0d8]">✕</button>
+            </div>
+            <form id="form-edit-donatur" method="POST">
+                @csrf
+                @method('PUT')
+                <div class="space-y-4 p-6 sm:p-8">
+                    <div class="rounded-2xl bg-white p-3.5 text-xs border border-[#12355b]/10">
+                        <p class="font-bold text-[#12355b]" id="edit-donor-name"></p>
+                        <p class="mt-0.5 text-[#62758a]" id="edit-donor-email"></p>
                     </div>
-                    <img src="https://ui-avatars.com/api/?name={{ urlencode(auth()->user()->name ?? 'Admin') }}&background=D62828&color=fff" alt="Admin" class="w-10 h-10 rounded-xl shadow-sm">
-                </div>
-            </div>
-        </header>
-
-        <!-- Page Content -->
-        <div class="flex-1 overflow-y-auto p-10">
-            
-            <!-- Donor Table Section -->
-            <div class="bg-white rounded-3xl shadow-[0_4px_24px_-8px_rgba(0,0,0,0.08)] border border-gray-50 overflow-hidden">
-                <div class="p-8 border-b border-gray-100 flex items-center justify-between bg-white sticky top-0 z-10">
                     <div>
-                        <h2 class="text-lg font-extrabold text-secondary font-heading">Daftar Donatur</h2>
-                        <p class="text-sm text-gray-500 mt-1">Daftar pengguna terdaftar dan performa donasi mereka.</p>
+                        <label class="mb-1.5 block text-xs font-bold text-[#12355b]">Status Verifikasi</label>
+                        <select id="edit-donor-status" name="verification_status" required class="w-full rounded-xl border border-[#12355b]/15 bg-white px-4 py-3 text-xs font-semibold outline-none focus:border-[#d62828]">
+                            <option value="verified">Terverifikasi</option>
+                            <option value="pending">Menunggu Verifikasi</option>
+                            <option value="suspended">Ditangguhkan</option>
+                        </select>
                     </div>
-                    <!-- Future feature: Export to Excel/PDF -->
-                    <div class="flex items-center gap-4">
-                        <form action="{{ route('admin.donatur') }}" method="GET" class="relative">
-                            <input type="text" name="search" value="{{ request('search') }}" placeholder="Cari donatur..." class="pl-10 pr-4 py-2.5 rounded-xl border border-gray-200 focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent text-sm w-64 transition-all">
-                            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="absolute left-3.5 top-3 text-gray-400"><circle cx="11" cy="11" r="8"></circle><path d="m21 21-4.3-4.3"></path></svg>
-                        </form>
-                        <button class="flex items-center gap-2 px-5 py-2.5 bg-white border border-gray-200 text-gray-700 rounded-xl font-bold hover:bg-gray-50 transition-colors">
-                            <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" x2="12" y1="15" y2="3"></line></svg>
-                            Ekspor Data
-                        </button>
+                    <div>
+                        <label class="mb-1.5 block text-xs font-bold text-[#12355b]">Nomor Telepon</label>
+                        <input id="edit-donor-phone" type="text" name="phone" placeholder="+62 812..." class="w-full rounded-xl border border-[#12355b]/15 bg-white px-4 py-3 text-xs outline-none focus:border-[#d62828]" />
+                    </div>
+                    <div>
+                        <label class="mb-1.5 block text-xs font-bold text-[#12355b]">Catatan Internal</label>
+                        <textarea id="edit-donor-notes" name="notes" rows="3" class="w-full rounded-xl border border-[#12355b]/15 bg-white px-4 py-3 text-xs outline-none focus:border-[#d62828]"></textarea>
                     </div>
                 </div>
-                
-                <div class="overflow-x-auto">
-                    <table class="w-full text-left border-collapse">
-                        <thead>
-                            <tr class="bg-gray-50/50">
-                                <th class="py-4 px-8 font-bold text-gray-500 text-sm border-b border-gray-100 uppercase tracking-wider">Nama Donatur</th>
-                                <th class="py-4 px-8 font-bold text-gray-500 text-sm border-b border-gray-100 uppercase tracking-wider">Email Akun</th>
-                                <th class="py-4 px-8 font-bold text-gray-500 text-sm border-b border-gray-100 uppercase tracking-wider">Total Donasi (All-time)</th>
-                                <th class="py-4 px-8 font-bold text-gray-500 text-sm border-b border-gray-100 uppercase tracking-wider">RFM Score</th>
-                                <th class="py-4 px-8 font-bold text-gray-500 text-sm border-b border-gray-100 uppercase tracking-wider">Terdaftar Sejak</th>
-                            </tr>
-                        </thead>
-                        <tbody class="divide-y divide-gray-50">
-                            @forelse($donors as $donor)
-                            <tr class="hover:bg-gray-50/50 transition-colors group">
-                                <td class="py-5 px-8">
-                                    <div class="flex items-center gap-4">
-                                        <img src="https://ui-avatars.com/api/?name={{ urlencode($donor->name) }}&background=random" class="w-10 h-10 rounded-full shadow-sm">
-                                        <p class="font-bold text-secondary">{{ $donor->name }}</p>
-                                    </div>
-                                </td>
-                                <td class="py-5 px-8">
-                                    <p class="text-gray-500 font-medium">{{ $donor->email }}</p>
-                                </td>
-                                <td class="py-5 px-8">
-                                    <p class="font-extrabold text-secondary">Rp {{ number_format($donor->donations_sum_amount ?? 0, 0, ',', '.') }}</p>
-                                </td>
-                                <td class="py-5 px-8">
-                                    @if($donor->rfm_score)
-                                        <div class="inline-flex w-10 h-10 rounded-xl items-center justify-center font-bold text-sm
-                                            {{ str_contains($donor->rfm_score, 'A') ? 'bg-emerald-100 text-emerald-700' : 
-                                               (str_contains($donor->rfm_score, 'B') ? 'bg-blue-100 text-blue-700' : 'bg-gray-100 text-gray-700') }}">
-                                            {{ $donor->rfm_score }}
-                                        </div>
-                                    @else
-                                        <span class="text-gray-400 text-sm italic">Belum tersedia</span>
-                                    @endif
-                                </td>
-                                <td class="py-5 px-8">
-                                    <p class="text-gray-500 font-medium text-sm">{{ $donor->created_at->format('d M Y') }}</p>
-                                </td>
-                            </tr>
-                            @empty
-                            <tr>
-                                <td colspan="5" class="py-12 text-center text-gray-400 font-medium">Belum ada donatur yang terdaftar.</td>
-                            </tr>
-                            @endforelse
-                        </tbody>
-                    </table>
+                <div class="flex items-center justify-end gap-3 border-t border-[#12355b]/10 bg-white px-6 py-4 sm:px-8">
+                    <button type="button" onclick="closeAdminModal('modal-edit-donatur')" class="rounded-xl px-5 py-2.5 text-xs font-bold text-[#62758a] hover:bg-[#f1eee8]">Batal</button>
+                    <button type="submit" class="rounded-xl bg-[#d62828] px-6 py-2.5 text-xs font-bold text-white shadow hover:bg-[#b91e26]">Simpan Perubahan</button>
                 </div>
-                <div class="p-6 border-t border-gray-100">
-                    {{ $donors->links() }}
-                </div>
-            </div>
-            
+            </form>
         </div>
-    </main>
+    </div>
+@endpush
 
-</body>
-</html>
+@push('scripts')
+    <script>
+        window.openDonorEditModal = function (donor) {
+            document.getElementById('form-edit-donatur').action = '/admin/donatur/' + encodeURIComponent(donor.id);
+            document.getElementById('edit-donor-name').textContent = donor.name || '';
+            document.getElementById('edit-donor-email').textContent = donor.email || '';
+            document.getElementById('edit-donor-status').value = donor.verification_status || 'pending';
+            document.getElementById('edit-donor-phone').value = donor.phone || '';
+            document.getElementById('edit-donor-notes').value = donor.notes || '';
+            openAdminModal('modal-edit-donatur');
+        };
+    </script>
+@endpush

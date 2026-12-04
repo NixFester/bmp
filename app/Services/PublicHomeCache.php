@@ -213,7 +213,7 @@ class PublicHomeCache
                 'key' => 'lingkungan',
                 'label' => 'Lingkungan',
                 'desc' => 'Membuka akses air bersih untuk wilayah rawan kekeringan.',
-                'fallbackImg' => asset('images/program-lingkungan.webp'),
+                'fallbackImg' => asset('assets/program-kesehatan.png'),
             ];
         }
 

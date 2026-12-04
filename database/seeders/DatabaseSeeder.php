@@ -17,28 +17,31 @@ class DatabaseSeeder extends Seeder
     public function run(): void
     {
         $admin = User::firstOrCreate(
-            ['email' => 'admin@example.com'],
+            ['email' => 'admin@bmp.com'],
             [
                 'name' => 'Admin User',
-                'password' => Hash::make('password'),
+                'password' => Hash::make('admin123'),
             ]
         );
-        if (! $admin->is_admin) {
-            $admin->is_admin = true;
-            $admin->save();
-        }
+        $admin->is_admin = true;
+        $admin->verification_status = 'verified';
+        $admin->save();
 
-        User::firstOrCreate(
-            ['email' => 'test@example.com'],
+        $testUser = User::firstOrCreate(
+            ['email' => 'test@contoh.com'],
             [
                 'name' => 'Test User',
-                'password' => Hash::make('password'),
+                'password' => Hash::make('contoh123'),
             ]
         );
+        $testUser->is_admin = false;
+        $testUser->verification_status = 'verified';
+        $testUser->save();
 
         $this->call([
             CampaignSeeder::class,
             ProductionDataSeeder::class,
+            ArticleSeeder::class,
         ]);
     }
 }
