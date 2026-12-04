@@ -16,12 +16,17 @@ class Donation extends Model
         'campaign_id',
         'amount',
         'payment_method',
+        'payment_proof_path',
+        'payment_reference',
         'donation_type',
         'package_label',
         'status',
         'settlement_status',
         'receipt_number',
         'donated_at',
+        'payment_confirmed_at',
+        'verified_at',
+        'verified_by',
     ];
 
     protected function casts(): array
@@ -29,6 +34,8 @@ class Donation extends Model
         return [
             'amount' => 'integer',
             'donated_at' => 'datetime',
+            'payment_confirmed_at' => 'datetime',
+            'verified_at' => 'datetime',
         ];
     }
 
@@ -53,6 +60,11 @@ class Donation extends Model
         return $this->belongsTo(Campaign::class);
     }
 
+    public function verifiedBy(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'verified_by');
+    }
+
     public function scopeSettled(Builder $query): Builder
     {
         return $query->where(function (Builder $subQuery): void {
@@ -64,5 +76,19 @@ class Donation extends Model
     public function isSettled(): bool
     {
         return $this->settlement_status === 'settled' || $this->status === 'Berhasil';
+    }
+
+    public function hasPaymentProof(): bool
+    {
+        return ! empty($this->payment_proof_path);
+    }
+
+    public function paymentProofUrl(): ?string
+    {
+        if (! $this->hasPaymentProof()) {
+            return null;
+        }
+
+        return route('donations.proof', $this);
     }
 }

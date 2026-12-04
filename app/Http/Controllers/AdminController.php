@@ -82,6 +82,10 @@ class AdminController extends Controller
                 'paymentMethod' => (string) ($donation->payment_method ?: 'QRIS'),
                 'amount' => (int) $donation->amount,
                 'settlementStatus' => $donation->settlement_status === 'settled' ? 'settled' : 'unsettled',
+                'hasProof' => $donation->hasPaymentProof(),
+                'proofUrl' => $donation->paymentProofUrl(),
+                'paymentReference' => $donation->payment_reference,
+                'paymentConfirmedAt' => $donation->payment_confirmed_at?->toIso8601String(),
             ];
         })->values()->all();
 
@@ -233,12 +237,19 @@ class AdminController extends Controller
             $query->where('verification_status', $request->string('verification_status'));
         }
 
-        $donors = $query->orderBy('created_at', 'desc')->paginate(20)->withQueryString();
+        $donors = $query->orderByRaw("CASE WHEN verification_status = 'pending' AND verification_requested_at IS NOT NULL THEN 0 WHEN verification_status = 'pending' THEN 1 ELSE 2 END")
+            ->orderByDesc('created_at')
+            ->paginate(20)
+            ->withQueryString();
         $totalDonors = User::where('is_admin', false)->count();
         $verifiedCount = User::where('is_admin', false)->where('verification_status', 'verified')->count();
         $pendingCount = User::where('is_admin', false)->where('verification_status', 'pending')->count();
+        $pendingRequestsCount = User::where('is_admin', false)
+            ->where('verification_status', 'pending')
+            ->whereNotNull('verification_requested_at')
+            ->count();
 
-        return view('admin_donatur', compact('donors', 'totalDonors', 'verifiedCount', 'pendingCount'));
+        return view('admin_donatur', compact('donors', 'totalDonors', 'verifiedCount', 'pendingCount', 'pendingRequestsCount'));
     }
 
     public function transaksi(Request $request): View
@@ -625,13 +636,15 @@ class AdminController extends Controller
         $nextSettlement = $validated['settlement_status']
             ?? ($donation->settlement_status === 'settled' ? 'unsettled' : 'settled');
 
-        DB::transaction(function () use ($donation, $nextSettlement): void {
+        DB::transaction(function () use ($request, $donation, $nextSettlement): void {
             $wasSettled = $donation->settlement_status === 'settled';
             $willBeSettled = $nextSettlement === 'settled';
 
             $donation->update([
                 'settlement_status' => $nextSettlement,
                 'status' => $willBeSettled ? 'Berhasil' : 'Menunggu',
+                'verified_at' => $willBeSettled ? now() : null,
+                'verified_by' => $willBeSettled ? $request->user()?->id : null,
             ]);
 
             if ($donation->user_id && $wasSettled !== $willBeSettled) {
@@ -790,14 +803,37 @@ class AdminController extends Controller
         abort_if($user->is_admin, 403);
 
         $validated = $request->validate([
-            'verification_status' => ['required', 'in:pending,verified,suspended'],
-            'phone' => ['nullable', 'string', 'max:30'],
-            'notes' => ['nullable', 'string', 'max:1000'],
+            'verification_status' => ['required', 'in:pending,verified,rejected,suspended'],
+            'phone' => ['sometimes', 'nullable', 'string', 'max:30'],
+            'notes' => ['sometimes', 'nullable', 'string', 'max:1000'],
+            'verification_note' => ['sometimes', 'nullable', 'string', 'max:500'],
         ]);
 
-        $user->update($validated);
+        $updates = [
+            'verification_status' => $validated['verification_status'],
+        ];
 
-        return back()->with('success', 'Data donatur berhasil diperbarui.');
+        if (array_key_exists('phone', $validated)) {
+            $updates['phone'] = $validated['phone'];
+        }
+        if (array_key_exists('notes', $validated)) {
+            $updates['notes'] = $validated['notes'];
+        }
+        if (array_key_exists('verification_note', $validated)) {
+            $updates['verification_note'] = $validated['verification_note'];
+        }
+
+        if ($validated['verification_status'] === 'verified') {
+            $updates['verified_at'] = now();
+            $user->email_verified_at = $user->email_verified_at ?? now();
+        } else {
+            $updates['verified_at'] = null;
+        }
+
+        $user->fill($updates);
+        $user->save();
+
+        return back()->with('success', 'Status verifikasi & data donatur berhasil diperbarui.');
     }
 
     public function legalitas(): View

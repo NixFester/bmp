@@ -30,8 +30,8 @@
     @php
         $adminUser = auth()->user();
         $adminName = $adminUser?->name ?? 'Administrator';
-        $adminParts = preg_split('/\s+/', trim($adminName)) ?: ['A'];
-        $adminInitials = strtoupper(substr($adminParts[0] ?? 'A', 0, 1) . substr($adminParts[1] ?? '', 0, 1));
+        $adminInitials = $adminUser?->initials() ?? 'A';
+        $adminAvatarUrl = $adminUser?->avatarUrl();
     @endphp
 
     <!-- Mobile Sidebar Backdrop -->
@@ -221,8 +221,12 @@
                     <div class="flex shrink-0 items-center gap-2.5">
                         @yield('header-actions')
                         <div class="hidden items-center gap-2.5 rounded-xl border border-[#12355b]/10 bg-[#f8f8f7] py-1.5 pl-2 pr-3 sm:flex">
-                            <span class="grid h-7 w-7 place-items-center rounded-lg bg-[#12355b] text-[10px] font-extrabold text-white">
-                                {{ $adminInitials }}
+                            <span class="grid h-7 w-7 place-items-center overflow-hidden rounded-lg bg-[#12355b] text-[10px] font-extrabold text-white">
+                                @if($adminAvatarUrl)
+                                    <img src="{{ $adminAvatarUrl }}" alt="{{ $adminName }}" class="h-full w-full object-cover" />
+                                @else
+                                    {{ $adminInitials }}
+                                @endif
                             </span>
                             <div class="leading-tight">
                                 <p class="max-w-[130px] truncate text-[11px] font-bold text-[#12355b]">{{ $adminName }}</p>

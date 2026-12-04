@@ -41,7 +41,7 @@
     @if(!empty($nominal) && !empty($campaign_id))
         <div class="grid gap-6 lg:grid-cols-[1.25fr_.9fr]">
             <!-- Checkout Summary & Form -->
-            <form method="POST" action="{{ route('pembayaran.process') }}" class="rounded-3xl border border-[#12355B]/10 bg-white p-6 shadow-sm sm:p-7">
+            <form method="POST" action="{{ route('pembayaran.process') }}" enctype="multipart/form-data" class="rounded-3xl border border-[#12355B]/10 bg-white p-6 shadow-sm sm:p-7">
                 @csrf
                 <input type="hidden" name="campaign_id" value="{{ $campaign_id }}" />
                 <input type="hidden" name="nominal" value="{{ (int) $nominal }}" />
@@ -111,11 +111,42 @@
                     </div>
                 </div>
 
+                <!-- Payment Confirmation (Optional at checkout, or upload later in History) -->
+                <div class="mt-6 space-y-3 rounded-2xl border border-[#12355B]/10 bg-[#FBFAF7] p-4">
+                    <div>
+                        <p class="text-xs font-bold text-[#12355B]">Konfirmasi Pembayaran (Opsional)</p>
+                        <p class="mt-0.5 text-[11px] text-[#62758A]">
+                            Sudah transfer? Unggah bukti bayar sekarang atau konfirmasi nanti melalui halaman Riwayat Donasi.
+                        </p>
+                    </div>
+                    <div>
+                        <label class="mb-1 block text-[11px] font-bold text-[#12355B]" for="checkout-payment-ref">Nomor Referensi / Catatan Transfer (Opsional)</label>
+                        <input
+                            id="checkout-payment-ref"
+                            type="text"
+                            name="payment_reference"
+                            value="{{ old('payment_reference') }}"
+                            placeholder="Contoh: REF-20261204 / Pengirim a.n. Budi"
+                            class="w-full rounded-xl border border-[#12355B]/15 bg-white px-3.5 py-2.5 text-xs text-[#12355B] outline-none focus:border-[#D62828]"
+                        />
+                    </div>
+                    <div>
+                        <label class="mb-1 block text-[11px] font-bold text-[#12355B]" for="checkout-payment-proof">Unggah Bukti Pembayaran (JPG/PNG/WEBP/PDF, maks 4MB)</label>
+                        <input
+                            id="checkout-payment-proof"
+                            type="file"
+                            name="payment_proof"
+                            accept=".jpg,.jpeg,.png,.webp,.pdf"
+                            class="w-full text-xs text-[#62758A]"
+                        />
+                    </div>
+                </div>
+
                 <button
                     type="submit"
                     class="mt-6 w-full rounded-2xl bg-[#D62828] py-3.5 text-sm font-extrabold text-white shadow-lg shadow-[#D62828]/20 transition hover:bg-[#b91e26]"
                 >
-                    Konfirmasi &amp; Selesaikan Donasi · Rp {{ number_format((int) $nominal, 0, ',', '.') }}
+                    Buat &amp; Konfirmasi Donasi · Rp {{ number_format((int) $nominal, 0, ',', '.') }}
                 </button>
             </form>
 
@@ -151,9 +182,9 @@
                 </div>
 
                 <div class="rounded-2xl border border-[#16A34A]/20 bg-[#EAF5EE] p-4 text-xs text-[#246B45]">
-                    <p class="font-extrabold">Bukti Donasi Otomatis</p>
+                    <p class="font-extrabold">Verifikasi Transparan &amp; Kuitansi PDF</p>
                     <p class="mt-1 leading-5">
-                        Setelah dikonfirmasi, transaksi langsung tercatat di menu Riwayat Donasi beserta nomor kuitansi PDF resmi yang dapat diunduh kapan saja.
+                        Setelah bukti pembayaran dikirim, admin memverifikasi transaksi dan menerbitkan status Tersalurkan beserta kuitansi PDF resmi di Riwayat Donasi.
                     </p>
                 </div>
             </aside>

@@ -1,8 +1,11 @@
 @php
     $donorUser = auth()->user();
-    $donorInitials = strtoupper(collect(explode(' ', trim($donorUser->name ?? 'D')))->filter()->take(2)->map(fn ($p) => substr($p, 0, 1))->implode('')) ?: 'D';
+    $donorInitials = $donorUser?->initials() ?? 'D';
+    $donorAvatarUrl = $donorUser?->avatarUrl();
     $activeNav = $activeNav ?? '';
-    $isVerified = ($donorUser?->verification_status ?? 'verified') === 'verified';
+    $verificationStatus = $donorUser?->verification_status ?? 'pending';
+    $isVerified = $verificationStatus === 'verified';
+    $isRejected = $verificationStatus === 'rejected';
 @endphp
 <!DOCTYPE html>
 <html lang="id">
@@ -90,9 +93,13 @@
                         </div>
                         <a
                             href="{{ route('account') }}"
-                            class="grid h-9 w-9 place-items-center rounded-full bg-[#12355B] text-xs font-bold text-white shadow transition hover:bg-[#D62828]"
+                            class="grid h-9 w-9 place-items-center overflow-hidden rounded-full bg-[#12355B] text-xs font-bold text-white shadow transition hover:ring-2 hover:ring-[#D62828]/40"
                         >
-                            {{ $donorInitials }}
+                            @if($donorAvatarUrl)
+                                <img src="{{ $donorAvatarUrl }}" alt="{{ $donorUser->name }}" class="h-full w-full object-cover" />
+                            @else
+                                {{ $donorInitials }}
+                            @endif
                         </a>
                     </div>
                 </div>
@@ -106,13 +113,17 @@
                 <aside class="hidden space-y-6 lg:block">
                     <div class="rounded-2xl border border-[#12355B]/10 bg-white p-5 shadow-sm">
                         <div class="flex items-center gap-3 border-b border-[#12355B]/10 pb-4">
-                            <div class="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-[#12355B] text-base font-bold text-white">
-                                {{ $donorInitials }}
+                            <div class="grid h-12 w-12 shrink-0 place-items-center overflow-hidden rounded-full bg-[#12355B] text-base font-bold text-white">
+                                @if($donorAvatarUrl)
+                                    <img src="{{ $donorAvatarUrl }}" alt="{{ $donorUser->name }}" class="h-full w-full object-cover" />
+                                @else
+                                    {{ $donorInitials }}
+                                @endif
                             </div>
                             <div class="min-w-0">
                                 <p class="truncate font-display text-sm font-bold text-[#12355B]">{{ $donorUser->name }}</p>
-                                <span class="mt-0.5 inline-block rounded-full px-2 py-0.5 text-[10px] font-bold {{ $isVerified ? 'bg-[#16A34A]/10 text-[#16A34A]' : 'bg-[#D4A017]/15 text-[#8A6910]' }}">
-                                    {{ $isVerified ? '✓ Akun Terverifikasi' : 'Menunggu Verifikasi' }}
+                                <span class="mt-0.5 inline-block rounded-full px-2 py-0.5 text-[10px] font-bold {{ $isVerified ? 'bg-[#16A34A]/10 text-[#16A34A]' : ($isRejected ? 'bg-[#D62828]/10 text-[#D62828]' : 'bg-[#D4A017]/15 text-[#8A6910]') }}">
+                                    {{ $isVerified ? '✓ Akun Terverifikasi' : ($isRejected ? 'Verifikasi Ditolak' : 'Menunggu Verifikasi') }}
                                 </span>
                             </div>
                         </div>

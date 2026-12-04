@@ -145,22 +145,39 @@
                             <td class="px-5 py-4">
                                 @if($isSettled)
                                     <span class="rounded-full bg-[#16a34a]/10 px-2.5 py-1 text-[10px] font-extrabold text-[#16813d]">Settled</span>
+                                @elseif($donation->payment_confirmed_at || $donation->hasPaymentProof())
+                                    <span class="rounded-full bg-[#12355b]/10 px-2.5 py-1 text-[10px] font-extrabold text-[#12355b]">Bukti Terkirim</span>
                                 @else
                                     <span class="rounded-full bg-[#d4a017]/[0.12] px-2.5 py-1 text-[10px] font-extrabold text-[#8a6910]">Unsettled</span>
                                 @endif
+                                @if($donation->payment_reference)
+                                    <p class="mt-1 text-[10px] text-[#62758a]">Ref: {{ $donation->payment_reference }}</p>
+                                @endif
                             </td>
                             <td class="px-5 py-4 text-right">
-                                <form action="{{ route('admin.transaksi.settlement', $donation) }}" method="POST" class="inline">
-                                    @csrf
-                                    @method('PATCH')
-                                    <input type="hidden" name="settlement_status" value="{{ $nextSettlement }}" />
-                                    <button
-                                        type="submit"
-                                        class="{{ $isSettled ? 'rounded-lg border border-[#12355b]/15 px-2.5 py-1.5 text-[10px] font-bold text-[#62758a] hover:bg-[#f1eee8]' : 'rounded-lg bg-[#16a34a] px-2.5 py-1.5 text-[10px] font-bold text-white hover:bg-[#15803d]' }}"
-                                    >
-                                        {{ $isSettled ? 'Set Unsettled' : 'Verifikasi Settle' }}
-                                    </button>
-                                </form>
+                                <div class="flex items-center justify-end gap-1.5">
+                                    @if($donation->hasPaymentProof())
+                                        <a
+                                            href="{{ $donation->paymentProofUrl() }}"
+                                            target="_blank"
+                                            rel="noopener"
+                                            class="rounded-lg border border-[#12355b]/15 px-2.5 py-1.5 text-[10px] font-bold text-[#12355b] hover:bg-[#f1eee8]"
+                                        >
+                                            Lihat Bukti
+                                        </a>
+                                    @endif
+                                    <form action="{{ route('admin.transaksi.settlement', $donation) }}" method="POST" class="inline">
+                                        @csrf
+                                        @method('PATCH')
+                                        <input type="hidden" name="settlement_status" value="{{ $nextSettlement }}" />
+                                        <button
+                                            type="submit"
+                                            class="{{ $isSettled ? 'rounded-lg border border-[#12355b]/15 px-2.5 py-1.5 text-[10px] font-bold text-[#62758a] hover:bg-[#f1eee8]' : 'rounded-lg bg-[#16a34a] px-2.5 py-1.5 text-[10px] font-bold text-white hover:bg-[#15803d]' }}"
+                                        >
+                                            {{ $isSettled ? 'Set Unsettled' : 'Verifikasi Settle' }}
+                                        </button>
+                                    </form>
+                                </div>
                             </td>
                         </tr>
                     @empty

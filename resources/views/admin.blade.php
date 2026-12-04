@@ -822,9 +822,19 @@
                 emptyEl.classList.add('hidden');
                 tbody.innerHTML = filtered.map(function (tx) {
                     const isSettled = tx.settlementStatus === 'settled';
+                    const hasConfirmed = Boolean(tx.paymentConfirmedAt || tx.hasProof);
                     const statusBadge = isSettled
                         ? '<span class="rounded-full bg-[#16a34a]/10 px-2.5 py-1 text-[10px] font-extrabold text-[#16813d]">Settled</span>'
-                        : '<span class="rounded-full bg-[#d4a017]/[0.12] px-2.5 py-1 text-[10px] font-extrabold text-[#8a6910]">Unsettled</span>';
+                        : (hasConfirmed
+                            ? '<span class="rounded-full bg-[#12355b]/10 px-2.5 py-1 text-[10px] font-extrabold text-[#12355b]">Bukti Terkirim</span>'
+                            : '<span class="rounded-full bg-[#d4a017]/[0.12] px-2.5 py-1 text-[10px] font-extrabold text-[#8a6910]">Unsettled</span>');
+
+                    const refLine = tx.paymentReference
+                        ? '<p class="mt-1 text-[10px] text-[#62758a]">Ref: ' + escapeHTML(tx.paymentReference) + '</p>'
+                        : '';
+                    const proofLink = tx.hasProof && tx.proofUrl
+                        ? '<a href="' + escapeHTML(tx.proofUrl) + '" target="_blank" rel="noopener" class="rounded-lg border border-[#12355b]/15 px-2.5 py-1 text-[10px] font-bold text-[#12355b] hover:bg-[#f1eee8]">Lihat Bukti</a>'
+                        : '';
 
                     const nextSettlement = isSettled ? 'unsettled' : 'settled';
                     const toggleLabel = isSettled ? 'Set Unsettled' : 'Verifikasi Settle';
@@ -839,14 +849,17 @@
                         + '<td class="px-5 py-4"><span class="rounded-full bg-[#12355b]/[0.07] px-2.5 py-1 text-[10px] font-bold">' + (tx.donationType === 'paket' ? 'Paket' : 'Umum') + '</span></td>'
                         + '<td class="px-5 py-4 text-[#62758a]">' + escapeHTML(paymentLabel(tx.paymentMethod)) + '</td>'
                         + '<td class="px-5 py-4 font-extrabold text-[#d62828]">' + escapeHTML(formatCurrency(tx.amount)) + '</td>'
-                        + '<td class="px-5 py-4">' + statusBadge + '</td>'
+                        + '<td class="px-5 py-4">' + statusBadge + refLine + '</td>'
                         + '<td class="px-5 py-4 text-right">'
+                        + '<div class="flex items-center justify-end gap-1.5">'
+                        + proofLink
                         + '<form method="POST" action="/admin/transaksi/' + encodeURIComponent(tx.id) + '/settlement" class="inline">'
                         + '<input type="hidden" name="_token" value="' + escapeHTML(csrfToken) + '" />'
                         + '<input type="hidden" name="_method" value="PATCH" />'
                         + '<input type="hidden" name="settlement_status" value="' + nextSettlement + '" />'
                         + '<button type="submit" class="' + toggleBtnClass + '">' + toggleLabel + '</button>'
                         + '</form>'
+                        + '</div>'
                         + '</td>'
                         + '</tr>';
                 }).join('');

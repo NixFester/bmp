@@ -22,6 +22,8 @@ class StoreDonationRequest extends FormRequest
             'payment' => ['required', 'string', 'in:QRIS,VA_BCA,GOPAY,TRANSFER_BANK,qris,bca,bank-transfer,wallet'],
             'donation_type' => ['nullable', 'in:umum,paket'],
             'package_label' => ['nullable', 'string', 'max:120'],
+            'payment_reference' => ['nullable', 'string', 'max:120'],
+            'payment_proof' => ['nullable', 'file', 'mimes:jpg,jpeg,png,webp,pdf', 'max:4096'],
         ];
     }
 }

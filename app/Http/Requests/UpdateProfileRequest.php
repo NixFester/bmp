@@ -21,6 +21,8 @@ class UpdateProfileRequest extends FormRequest
             'phone' => ['nullable', 'string', 'max:30'],
             'preferred_payment_method' => ['required', 'string', 'in:QRIS,VA_BCA,GOPAY,TRANSFER_BANK'],
             'notifications_enabled' => ['nullable', 'boolean'],
+            'avatar' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
+            'remove_avatar' => ['nullable', 'boolean'],
         ];
     }
 }

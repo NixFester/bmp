@@ -103,9 +103,14 @@ class ProductionBackendTest extends TestCase
 
     public function test_authenticated_donor_processes_donation_and_downloads_pdf_receipt(): void
     {
+        Storage::fake('local');
+
         $campaign = $this->createCampaign();
         $donor = User::factory()->create(['total_donation' => 0]);
         $otherUser = User::factory()->create();
+        $admin = User::factory()->create();
+        $admin->is_admin = true;
+        $admin->save();
 
         $response = $this->actingAs($donor)->post('/pembayaran/process', [
             'campaign_id' => $campaign->id,
@@ -123,9 +128,41 @@ class ProductionBackendTest extends TestCase
         $this->assertSame($donor->name, $donation->donor_name);
         $this->assertSame('paket', $donation->donation_type);
         $this->assertSame('Paket Pengadaan Sajadah', $donation->package_label);
-        $this->assertSame('settled', $donation->settlement_status);
+        $this->assertSame('unsettled', $donation->settlement_status);
+        $this->assertSame('Menunggu', $donation->status);
         $this->assertNotEmpty($donation->transaction_id);
         $this->assertNotEmpty($donation->receipt_number);
+        $this->assertSame(0, $donor->fresh()->total_donation);
+
+        // Donor confirms payment with proof upload
+        $confirmResponse = $this->actingAs($donor)->post(route('donations.confirm-payment', $donation), [
+            'payment_reference' => 'REF-QRIS-9988',
+            'payment_proof' => UploadedFile::fake()->create('bukti.pdf', 100, 'application/pdf'),
+        ]);
+        $confirmResponse->assertRedirect();
+        $confirmResponse->assertSessionHas('success');
+
+        $donation->refresh();
+        $this->assertSame('REF-QRIS-9988', $donation->payment_reference);
+        $this->assertNotNull($donation->payment_confirmed_at);
+        $this->assertNotNull($donation->payment_proof_path);
+        Storage::disk('local')->assertExists($donation->payment_proof_path);
+
+        // Proof download authorization: owner and admin allowed, other donor blocked
+        $this->actingAs($donor)->get(route('donations.proof', $donation))->assertStatus(200);
+        $this->actingAs($admin)->get(route('donations.proof', $donation))->assertStatus(200);
+        $this->actingAs($otherUser)->get(route('donations.proof', $donation))->assertStatus(403);
+
+        // Admin settles payment
+        $this->actingAs($admin)->patch(route('admin.transaksi.settlement', $donation), [
+            'settlement_status' => 'settled',
+        ])->assertRedirect();
+
+        $donation->refresh();
+        $this->assertSame('settled', $donation->settlement_status);
+        $this->assertSame('Berhasil', $donation->status);
+        $this->assertSame($admin->id, $donation->verified_by);
+        $this->assertNotNull($donation->verified_at);
         $this->assertSame(100000, $donor->fresh()->total_donation);
 
         $receiptResponse = $this->actingAs($donor)->get(route('donations.receipt', $donation));
@@ -142,6 +179,7 @@ class ProductionBackendTest extends TestCase
         $donor = User::factory()->create([
             'name' => 'Donatur Lama',
             'total_donation' => 0,
+            'verification_status' => 'pending',
         ]);
 
         $donor->fill(['is_admin' => true]);
@@ -152,6 +190,7 @@ class ProductionBackendTest extends TestCase
             'phone' => '+62 812 9999 0000',
             'preferred_payment_method' => 'VA_BCA',
             'notifications_enabled' => '1',
+            'verification_status' => 'verified',
             'is_admin' => true,
         ]);
 
@@ -161,6 +200,7 @@ class ProductionBackendTest extends TestCase
         $this->assertSame('+62 812 9999 0000', $fresh->phone);
         $this->assertSame('VA_BCA', $fresh->preferred_payment_method);
         $this->assertTrue($fresh->notifications_enabled);
+        $this->assertSame('pending', $fresh->verification_status);
         $this->assertFalse($fresh->is_admin);
     }
 
@@ -367,5 +407,84 @@ class ProductionBackendTest extends TestCase
         ]));
         $pembayaran->assertDontSee('Saldo Kebaikan');
         $pembayaran->assertDontSee('0812****990');
+    }
+
+    public function test_donor_can_upload_avatar_and_submit_verification_for_admin_approval(): void
+    {
+        Storage::fake('public');
+        Storage::fake('local');
+
+        $otherUser = User::factory()->create();
+        $admin = User::factory()->create();
+        $admin->is_admin = true;
+        $admin->save();
+
+        // Self-registered user starts pending
+        $this->post('/register', [
+            'name' => 'Donatur Baru Daftar',
+            'email' => 'donatur.baru@example.com',
+            'password' => 'password123',
+        ])->assertRedirect(route('dashboard'));
+
+        $donor = User::where('email', 'donatur.baru@example.com')->firstOrFail();
+        $this->assertSame('pending', $donor->verification_status);
+
+        // Upload profile picture
+        $this->actingAs($donor)->put(route('account.profile.update'), [
+            'name' => 'Donatur Baru Daftar',
+            'phone' => '+62 812 0000 1111',
+            'preferred_payment_method' => 'QRIS',
+            'notifications_enabled' => '1',
+            'avatar' => UploadedFile::fake()->image('avatar.jpg'),
+        ])->assertRedirect();
+
+        $donor->refresh();
+        $this->assertNotNull($donor->avatar_path);
+        $this->assertStringContainsString('/media/', (string) $donor->avatarUrl());
+        Storage::disk('public')->assertExists($donor->avatar_path);
+        $oldAvatarPath = $donor->avatar_path;
+
+        // Remove profile picture
+        $this->actingAs($donor)->put(route('account.profile.update'), [
+            'name' => 'Donatur Baru Daftar',
+            'phone' => '+62 812 0000 1111',
+            'preferred_payment_method' => 'QRIS',
+            'remove_avatar' => '1',
+        ])->assertRedirect();
+
+        $donor->refresh();
+        $this->assertNull($donor->avatar_path);
+        $this->assertNull($donor->avatarUrl());
+        Storage::disk('public')->assertMissing($oldAvatarPath);
+
+        // Submit verification document
+        $this->actingAs($donor)->post(route('account.verification.request'), [
+            'phone' => '+62 812 3333 4444',
+            'verification_document' => UploadedFile::fake()->create('ktp.pdf', 150, 'application/pdf'),
+            'verification_note' => 'KTP Asli',
+        ])->assertRedirect();
+
+        $donor->refresh();
+        $this->assertSame('pending', $donor->verification_status);
+        $this->assertSame('+62 812 3333 4444', $donor->phone);
+        $this->assertNotNull($donor->verification_document_path);
+        $this->assertNotNull($donor->verification_requested_at);
+        Storage::disk('local')->assertExists($donor->verification_document_path);
+
+        // Private verification document access checks
+        $this->actingAs($donor)->get(route('users.verification-document', $donor))->assertStatus(200);
+        $this->actingAs($admin)->get(route('users.verification-document', $donor))->assertStatus(200);
+        $this->actingAs($otherUser)->get(route('users.verification-document', $donor))->assertStatus(403);
+
+        // Admin verifies the donor without wiping phone/notes
+        $this->actingAs($admin)->put(route('admin.donatur.update', $donor), [
+            'verification_status' => 'verified',
+        ])->assertRedirect();
+
+        $donor->refresh();
+        $this->assertSame('verified', $donor->verification_status);
+        $this->assertSame('+62 812 3333 4444', $donor->phone);
+        $this->assertNotNull($donor->verified_at);
+        $this->assertNotNull($donor->email_verified_at);
     }
 }

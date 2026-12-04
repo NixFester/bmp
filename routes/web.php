@@ -59,8 +59,18 @@ Route::middleware('auth')->group(function (): void {
 
     Route::get('/account', [AccountController::class, 'index'])->name('account');
     Route::put('/account/profile', [AccountController::class, 'updateProfile'])->name('account.profile.update');
+    Route::post('/account/verification', [AccountController::class, 'requestVerification'])
+        ->middleware('throttle:public-forms')
+        ->name('account.verification.request');
+    Route::get('/users/{user}/verification-document', [AccountController::class, 'verificationDocument'])
+        ->name('users.verification-document');
 
     Route::get('/history', [HistoryController::class, 'index'])->name('history');
+    Route::post('/history/{donation}/confirm-payment', [DonationController::class, 'confirmPayment'])
+        ->middleware('throttle:donations')
+        ->name('donations.confirm-payment');
+    Route::get('/donations/{donation}/proof', [DonationController::class, 'proof'])
+        ->name('donations.proof');
     Route::get('/history/{donation}/receipt', [DonationController::class, 'receipt'])->name('donations.receipt');
 
     Route::get('/sertifikat/download', function () {
