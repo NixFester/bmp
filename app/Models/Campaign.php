@@ -2,8 +2,10 @@
 
 namespace App\Models;
 
+use App\Services\PublicHomeCache;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Campaign extends Model
 {
@@ -24,13 +26,34 @@ class Campaign extends Model
         'activity_date',
     ];
 
-    public function donations()
+    protected static function booted(): void
+    {
+        static::saved(function (): void {
+            PublicHomeCache::flush();
+        });
+
+        static::deleted(function (): void {
+            PublicHomeCache::flush();
+        });
+    }
+
+    public function donations(): HasMany
     {
         return $this->hasMany(Donation::class);
     }
 
-    public function volunteers()
+    public function volunteers(): HasMany
     {
         return $this->hasMany(Volunteer::class);
+    }
+
+    public function documentations(): HasMany
+    {
+        return $this->hasMany(ProgramDocumentation::class);
+    }
+
+    public function distributionReports(): HasMany
+    {
+        return $this->hasMany(DistributionReport::class);
     }
 }

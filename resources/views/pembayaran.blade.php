@@ -74,6 +74,14 @@
                                 <input type="hidden" name="campaign_id" value="{{ $campaign_id }}">
                                 <input type="hidden" name="nominal" value="{{ $nominal }}">
                                 <input type="hidden" name="payment" value="{{ $payment }}">
+                                <input type="hidden" name="donation_type" value="{{ $donation_type ?? 'umum' }}">
+                                <input type="hidden" name="package_label" value="{{ $package_label ?? '' }}">
+
+                                @if($errors->any())
+                                    <div class="mb-3 rounded-xl bg-red-50 border border-red-200 px-3 py-2 text-xs text-red-700 font-semibold">
+                                        {{ $errors->first() }}
+                                    </div>
+                                @endif
 
                                 <div class="flex items-start gap-3">
                                     <div class="w-12 h-12 rounded-full bg-[#FFF1F1] flex items-center justify-center shrink-0">

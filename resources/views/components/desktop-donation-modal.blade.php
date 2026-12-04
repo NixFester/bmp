@@ -1,17 +1,3 @@
-@php
-    $donationCampaignMap = $donationCampaignMap ?? \App\Models\Campaign::whereIn('status', ['Aktif', 'Berjalan'])
-        ->select('id', 'name', 'category')
-        ->get()
-        ->map(function ($item) {
-            return [
-                'id' => $item->id,
-                'name' => $item->name,
-                'category' => $item->category ?? 'Sosial & Kemanusiaan',
-            ];
-        })
-        ->values();
-@endphp
-
 <div
     id="desktopDonationModal"
     aria-labelledby="donation-title"
@@ -260,6 +246,7 @@
         </div>
         <div class="mt-6 space-y-2.5">
             <a
+                id="df-login-continue-link"
                 href="{{ route('login') }}"
                 class="block w-full rounded-2xl bg-[#C83432] px-5 py-3.5 text-sm font-bold text-white transition hover:bg-[#A92326]"
             >
@@ -448,20 +435,31 @@
         if (total < 1000) return;
 
         const cid = resolveCampaignId();
-        const title = state.tab === 'package'
-            ? (state.programTitle || packages[state.selectedPackage].label)
+        const isPackage = state.tab === 'package';
+        const pkgLabel = isPackage ? packages[state.selectedPackage].label : '';
+        const title = isPackage
+            ? (state.programTitle || pkgLabel)
             : (state.programTitle || 'Donasi ' + state.category);
 
+        const params = new URLSearchParams({
+            nominal: String(total),
+            payment: state.paymentMethod,
+            category: state.category,
+            title: title,
+            campaign_id: String(cid || ''),
+            donation_type: isPackage ? 'paket' : 'umum',
+            package_label: pkgLabel,
+        });
+        const checkoutUrl = '/pembayaran?' + params.toString();
+
         if (isAuthenticated && cid) {
-            const params = new URLSearchParams({
-                nominal: String(total),
-                payment: state.paymentMethod,
-                category: state.category,
-                title: title,
-                campaign_id: String(cid),
-            });
-            window.location.href = '/pembayaran?' + params.toString();
+            window.location.href = checkoutUrl;
             return;
+        }
+
+        const loginLink = document.getElementById('df-login-continue-link');
+        if (loginLink) {
+            loginLink.setAttribute('href', cid ? checkoutUrl : '{{ route('login') }}');
         }
 
         const formPanel = document.getElementById('df-form-panel');

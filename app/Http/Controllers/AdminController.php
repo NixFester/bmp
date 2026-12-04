@@ -2,10 +2,31 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Campaign;
+use App\Http\Requests\StoreDistributionReportRequest;
+use App\Http\Requests\StoreDonorRequest;
+use App\Http\Requests\StoreLegalDocumentRequest;
+use App\Http\Requests\StoreManualDonationRequest;
+use App\Http\Requests\StoreProgramDocumentationRequest;
 use App\Models\Article;
+use App\Models\Campaign;
+use App\Models\DistributionReport;
+use App\Models\Donation;
+use App\Models\Gallery;
+use App\Models\LegalDocument;
+use App\Models\ProgramDocumentation;
+use App\Models\User;
+use App\Models\Volunteer;
+use Barryvdh\DomPDF\Facade\Pdf;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
+use Illuminate\View\View;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class AdminController extends Controller
 {
@@ -14,57 +35,53 @@ class AdminController extends Controller
         $query = Campaign::with('donations');
         if ($request->filled('search')) {
             $search = $request->search;
-            $query->where(function ($q) use ($search) {
-                $q->where('name', 'like', '%' . $search . '%')
-                    ->orWhere('location', 'like', '%' . $search . '%');
+            $query->where(function ($q) use ($search): void {
+                $q->where('name', 'like', '%'.$search.'%')
+                    ->orWhere('location', 'like', '%'.$search.'%');
             });
         }
         $campaigns = $query->orderBy('created_at', 'desc')->paginate(20)->withQueryString();
 
-        $totalDonatur = \App\Models\User::where('is_admin', false)->whereHas('donations', function ($q) {
-            $q->where('status', 'Berhasil');
-        })->count();
-        $totalNominal = \App\Models\Donation::where('status', 'Berhasil')->sum('amount');
+        $totalDonatur = User::where('is_admin', false)->count();
+        $totalNominal = (int) Donation::settled()->sum('amount');
         $kegiatanAktif = Campaign::where('status', 'Aktif')->count();
 
-        $allPrograms = Campaign::withSum(['donations' => function ($q) {
-            $q->where('status', 'Berhasil');
+        $allPrograms = Campaign::withSum(['donations' => function ($q): void {
+            $q->settled();
         }], 'amount')->orderByDesc('created_at')->take(20)->get();
         $totalPrograms = Campaign::count();
 
-        $donationsAll = \App\Models\Donation::with(['user', 'campaign'])
+        $donationsAll = Donation::with(['user', 'campaign'])
+            ->orderByDesc('donated_at')
             ->orderByDesc('created_at')
             ->take(100)
             ->get();
 
-        $settledTotal = (int) \App\Models\Donation::where('status', 'Berhasil')->sum('amount');
-        $settledCount = \App\Models\Donation::where('status', 'Berhasil')->count();
-        $unsettledTotal = (int) \App\Models\Donation::where('status', '!=', 'Berhasil')->sum('amount');
-        $unsettledCount = \App\Models\Donation::where('status', '!=', 'Berhasil')->count();
-        $reportCount = \App\Models\Pengeluaran::count();
+        $settledTotal = (int) Donation::where('settlement_status', 'settled')->sum('amount');
+        $settledCount = Donation::where('settlement_status', 'settled')->count();
+        $unsettledTotal = (int) Donation::where('settlement_status', '!=', 'settled')->sum('amount');
+        $unsettledCount = Donation::where('settlement_status', '!=', 'settled')->count();
+        $reportCount = DistributionReport::count();
 
-        $financeTransactions = $donationsAll->map(function (\App\Models\Donation $donation): array {
-            $rawCategory = strtolower((string) ($donation->campaign?->category ?? 'lainnya'));
-            $normalizedCategory = match (true) {
-                str_contains($rawCategory, 'kesehatan') => 'kesehatan',
-                str_contains($rawCategory, 'pendidikan') => 'pendidikan',
-                str_contains($rawCategory, 'sosial') => 'sosial',
-                str_contains($rawCategory, 'lingkungan') => 'lingkungan',
-                str_contains($rawCategory, 'ibadah') => 'ibadah',
-                default => $rawCategory !== '' ? $rawCategory : 'lainnya',
-            };
+        $donorsList = User::where('is_admin', false)
+            ->select(['id', 'name', 'email'])
+            ->orderBy('name')
+            ->get();
+
+        $financeTransactions = $donationsAll->map(function (Donation $donation): array {
+            $normalizedCategory = $this->normalizeCategoryKey($donation->campaign?->category);
 
             return [
                 'id' => (string) $donation->id,
-                'transactionId' => 'BMP-' . str_pad((string) $donation->id, 5, '0', STR_PAD_LEFT),
-                'donatedAt' => $donation->created_at?->toIso8601String() ?? now()->toIso8601String(),
-                'donorName' => $donation->user?->name ?? 'Hamba Allah',
+                'transactionId' => $donation->transaction_id ?: 'BMP-'.str_pad((string) $donation->id, 5, '0', STR_PAD_LEFT),
+                'donatedAt' => ($donation->donated_at ?? $donation->created_at)?->toIso8601String() ?? now()->toIso8601String(),
+                'donorName' => $donation->donor_name ?: ($donation->user?->name ?? 'Hamba Allah'),
                 'programTitle' => $donation->campaign?->name ?? 'Program Donasi',
                 'category' => $normalizedCategory,
-                'donationType' => in_array((int) $donation->amount, [20000, 50000, 100000], true) ? 'paket' : 'umum',
+                'donationType' => $donation->donation_type ?: (in_array((int) $donation->amount, [20000, 50000, 100000], true) ? 'paket' : 'umum'),
                 'paymentMethod' => (string) ($donation->payment_method ?: 'QRIS'),
                 'amount' => (int) $donation->amount,
-                'settlementStatus' => $donation->status === 'Berhasil' ? 'settled' : 'unsettled',
+                'settlementStatus' => $donation->settlement_status === 'settled' ? 'settled' : 'unsettled',
             ];
         })->values()->all();
 
@@ -80,6 +97,7 @@ class AdminController extends Controller
             'unsettledTotal',
             'unsettledCount',
             'reportCount',
+            'donorsList',
             'financeTransactions'
         ));
     }
@@ -88,16 +106,18 @@ class AdminController extends Controller
     {
         $query = Campaign::with('donations');
         if ($request->has('search')) {
-            $query->where('name', 'like', '%' . $request->search . '%')
-                  ->orWhere('location', 'like', '%' . $request->search . '%');
+            $query->where('name', 'like', '%'.$request->search.'%')
+                ->orWhere('location', 'like', '%'.$request->search.'%');
         }
         $campaigns = $query->orderBy('created_at', 'desc')->paginate(20)->withQueryString();
+
         return view('admin_kegiatan', compact('campaigns'));
     }
 
     public function showKegiatan($id)
     {
         $campaign = Campaign::with('volunteers')->findOrFail($id);
+
         return view('admin_kegiatan_detail', compact('campaign'));
     }
 
@@ -128,7 +148,7 @@ class AdminController extends Controller
     public function updateKegiatan(Request $request, $id)
     {
         $campaign = Campaign::findOrFail($id);
-        
+
         $validated = $request->validate([
             'name' => 'required|string|max:255',
             'location' => 'required|string|max:255',
@@ -167,36 +187,36 @@ class AdminController extends Controller
 
     public function donatur(Request $request)
     {
-        $query = \App\Models\User::where('is_admin', false)
+        $query = User::where('is_admin', false)
             ->whereHas('donations', function ($q) {
                 $q->where('status', 'Berhasil');
             })
             ->withSum(['donations' => function ($q) {
                 $q->where('status', 'Berhasil');
             }], 'amount');
-            
+
         if ($request->has('search')) {
-            $query->where(function($q) use ($request) {
-                $q->where('name', 'like', '%' . $request->search . '%')
-                  ->orWhere('email', 'like', '%' . $request->search . '%');
+            $query->where(function ($q) use ($request) {
+                $q->where('name', 'like', '%'.$request->search.'%')
+                    ->orWhere('email', 'like', '%'.$request->search.'%');
             });
         }
         $donors = $query->orderBy('created_at', 'desc')->paginate(20)->withQueryString();
+
         return view('admin_donatur', compact('donors'));
     }
 
     public function transaksi(Request $request)
     {
-        $donations = \App\Models\Donation::with(['user', 'campaign'])->orderBy('created_at', 'desc')->paginate(20);
+        $donations = Donation::with(['user', 'campaign'])->orderBy('created_at', 'desc')->paginate(20);
+
         return view('admin_transaksi', compact('donations'));
     }
 
-
-
     public function updateRelawan(Request $request, $id)
     {
-        $volunteer = \App\Models\Volunteer::findOrFail($id);
-        
+        $volunteer = Volunteer::findOrFail($id);
+
         $validated = $request->validate([
             'status' => 'required|string|in:Menunggu,Diterima,Ditolak',
         ]);
@@ -208,7 +228,7 @@ class AdminController extends Controller
 
     public function destroyRelawan($id)
     {
-        $volunteer = \App\Models\Volunteer::findOrFail($id);
+        $volunteer = Volunteer::findOrFail($id);
         $volunteer->delete();
 
         return redirect()->back()->with('success', 'Data relawan berhasil dihapus!');
@@ -216,13 +236,14 @@ class AdminController extends Controller
 
     public function galeri(Request $request)
     {
-        $query = \App\Models\Gallery::query();
+        $query = Gallery::query();
         if ($request->has('search')) {
-            $query->where('title', 'like', '%' . $request->search . '%')
-                  ->orWhere('category', 'like', '%' . $request->search . '%')
-                  ->orWhere('description', 'like', '%' . $request->search . '%');
+            $query->where('title', 'like', '%'.$request->search.'%')
+                ->orWhere('category', 'like', '%'.$request->search.'%')
+                ->orWhere('description', 'like', '%'.$request->search.'%');
         }
         $galleries = $query->orderBy('created_at', 'desc')->paginate(20)->withQueryString();
+
         return view('admin_galeri', compact('galleries'));
     }
 
@@ -238,8 +259,8 @@ class AdminController extends Controller
         $imageName = time().'.'.$request->image->extension();
         $request->image->move(public_path('images/gallery'), $imageName);
 
-        \App\Models\Gallery::create([
-            'image' => '/images/gallery/' . $imageName,
+        Gallery::create([
+            'image' => '/images/gallery/'.$imageName,
             'title' => $request->title,
             'category' => $request->category,
             'description' => $request->description,
@@ -250,7 +271,7 @@ class AdminController extends Controller
 
     public function updateGaleri(Request $request, $id)
     {
-        $gallery = \App\Models\Gallery::findOrFail($id);
+        $gallery = Gallery::findOrFail($id);
 
         $request->validate([
             'image' => 'nullable|image|mimes:jpeg,png,jpg,webp|max:2048',
@@ -262,14 +283,14 @@ class AdminController extends Controller
         if ($request->hasFile('image')) {
             $imageName = time().'.'.$request->image->extension();
             $request->image->move(public_path('images/gallery'), $imageName);
-            
+
             // Delete old image if exists
             if (file_exists(public_path($gallery->image))) {
                 @unlink(public_path($gallery->image));
             }
-            
+
             $gallery->update([
-                'image' => '/images/gallery/' . $imageName,
+                'image' => '/images/gallery/'.$imageName,
                 'title' => $request->title,
                 'category' => $request->category,
                 'description' => $request->description,
@@ -287,7 +308,7 @@ class AdminController extends Controller
 
     public function destroyGaleri($id)
     {
-        $gallery = \App\Models\Gallery::findOrFail($id);
+        $gallery = Gallery::findOrFail($id);
         if (file_exists(public_path($gallery->image))) {
             @unlink(public_path($gallery->image));
         }
@@ -300,10 +321,11 @@ class AdminController extends Controller
     {
         $query = Article::query();
         if ($request->has('search')) {
-            $query->where('title', 'like', '%' . $request->search . '%')
-                  ->orWhere('content', 'like', '%' . $request->search . '%');
+            $query->where('title', 'like', '%'.$request->search.'%')
+                ->orWhere('content', 'like', '%'.$request->search.'%');
         }
         $articles = $query->orderBy('created_at', 'desc')->paginate(20)->withQueryString();
+
         return view('admin_artikel', compact('articles'));
     }
 
@@ -313,10 +335,10 @@ class AdminController extends Controller
             'title' => 'required|string|max:255',
             'content' => 'required|string',
             'status' => 'required|string|in:draft,published',
-            'image' => 'nullable|image|max:2048'
+            'image' => 'nullable|image|max:2048',
         ]);
 
-        $validated['slug'] = \Illuminate\Support\Str::slug($validated['title']) . '-' . time();
+        $validated['slug'] = Str::slug($validated['title']).'-'.time();
 
         if ($request->hasFile('image')) {
             $validated['image'] = $this->compressToWebp($request->file('image'), 'uploads/artikel', true);
@@ -334,16 +356,16 @@ class AdminController extends Controller
     public function updateArtikel(Request $request, $id)
     {
         $article = Article::findOrFail($id);
-        
+
         $validated = $request->validate([
             'title' => 'required|string|max:255',
             'content' => 'required|string',
             'status' => 'required|string|in:draft,published',
-            'image' => 'nullable|image|max:2048'
+            'image' => 'nullable|image|max:2048',
         ]);
 
         if ($request->title !== $article->title) {
-            $validated['slug'] = \Illuminate\Support\Str::slug($validated['title']) . '-' . time();
+            $validated['slug'] = Str::slug($validated['title']).'-'.time();
         }
 
         if ($request->hasFile('image')) {
@@ -353,7 +375,7 @@ class AdminController extends Controller
             $validated['image'] = $this->compressToWebp($request->file('image'), 'uploads/artikel', true);
         }
 
-        if ($validated['status'] === 'published' && !$article->published_at) {
+        if ($validated['status'] === 'published' && ! $article->published_at) {
             $validated['published_at'] = now();
         } elseif ($validated['status'] === 'draft') {
             $validated['published_at'] = null;
@@ -375,29 +397,28 @@ class AdminController extends Controller
         return redirect()->back()->with('success', 'Artikel berhasil dihapus!');
     }
 
-
     public function laporan(Request $request)
     {
         $year = $request->query('year', date('Y'));
-        
-        $totalDonations = \App\Models\Donation::whereYear('created_at', $year)
-                                              ->where('status', 'Berhasil')
-                                              ->count();
-                                              
-        $totalNominal = \App\Models\Donation::whereYear('created_at', $year)
-                                            ->where('status', 'Berhasil')
-                                            ->sum('amount');
-                                            
-        $totalVolunteers = \App\Models\Volunteer::whereYear('created_at', $year)->count();
-        $totalCampaigns = \App\Models\Campaign::whereYear('created_at', $year)->count();
-        
+
+        $totalDonations = Donation::whereYear('created_at', $year)
+            ->where('status', 'Berhasil')
+            ->count();
+
+        $totalNominal = Donation::whereYear('created_at', $year)
+            ->where('status', 'Berhasil')
+            ->sum('amount');
+
+        $totalVolunteers = Volunteer::whereYear('created_at', $year)->count();
+        $totalCampaigns = Campaign::whereYear('created_at', $year)->count();
+
         // Data per bulan untuk grafik (opsional)
         $monthlyDonations = [];
         for ($i = 1; $i <= 12; $i++) {
-            $monthlyDonations[] = \App\Models\Donation::whereYear('created_at', $year)
-                                    ->whereMonth('created_at', $i)
-                                    ->where('status', 'Berhasil')
-                                    ->sum('amount');
+            $monthlyDonations[] = Donation::whereYear('created_at', $year)
+                ->whereMonth('created_at', $i)
+                ->where('status', 'Berhasil')
+                ->sum('amount');
         }
 
         return view('admin_laporan', compact('year', 'totalDonations', 'totalNominal', 'totalVolunteers', 'totalCampaigns', 'monthlyDonations'));
@@ -405,38 +426,401 @@ class AdminController extends Controller
 
     private function compressToWebp($file, $diskPath, $isPublic = false)
     {
-        $filename = time() . '_' . pathinfo($file->getClientOriginalName(), PATHINFO_FILENAME) . '.webp';
+        $filename = time().'_'.pathinfo($file->getClientOriginalName(), PATHINFO_FILENAME).'.webp';
         $data = @file_get_contents($file->getRealPath());
         $image = @imagecreatefromstring($data);
-        
+
         if ($image) {
             imagepalettetotruecolor($image);
             imagealphablending($image, true);
             imagesavealpha($image, true);
-            
+
             if ($isPublic) {
                 $dir = public_path($diskPath);
-                if (!is_dir($dir)) mkdir($dir, 0755, true);
-                imagewebp($image, $dir . '/' . $filename, 80);
+                if (! is_dir($dir)) {
+                    mkdir($dir, 0755, true);
+                }
+                imagewebp($image, $dir.'/'.$filename, 80);
                 imagedestroy($image);
-                return '/' . $diskPath . '/' . $filename;
+
+                return '/'.$diskPath.'/'.$filename;
             } else {
-                $fullPath = storage_path('app/public/' . $diskPath . '/' . $filename);
+                $fullPath = storage_path('app/public/'.$diskPath.'/'.$filename);
                 $dir = dirname($fullPath);
-                if (!is_dir($dir)) mkdir($dir, 0755, true);
+                if (! is_dir($dir)) {
+                    mkdir($dir, 0755, true);
+                }
                 imagewebp($image, $fullPath, 80);
                 imagedestroy($image);
-                return $diskPath . '/' . $filename;
+
+                return $diskPath.'/'.$filename;
             }
         }
-        
+
         // Fallback if not an image
         if ($isPublic) {
             $file->move(public_path($diskPath), $file->getClientOriginalName());
-            return '/' . $diskPath . '/' . $file->getClientOriginalName();
+
+            return '/'.$diskPath.'/'.$file->getClientOriginalName();
         } else {
             return $file->store($diskPath, 'public');
         }
     }
 
+    public function storeTransaksi(StoreManualDonationRequest $request): RedirectResponse
+    {
+        $validated = $request->validated();
+
+        $donation = DB::transaction(function () use ($validated): Donation {
+            $isSettled = $validated['settlement_status'] === 'settled';
+            $transactionId = 'BMP-'.now()->format('Ymd').'-'.strtoupper(Str::random(6));
+            $receiptNumber = 'KWT-'.now()->format('Ym').'-'.strtoupper(Str::random(5));
+
+            $donation = Donation::create([
+                'transaction_id' => $transactionId,
+                'receipt_number' => $receiptNumber,
+                'user_id' => $validated['user_id'] ?? null,
+                'donor_name' => $validated['donor_name'],
+                'campaign_id' => (int) $validated['campaign_id'],
+                'amount' => (int) $validated['amount'],
+                'payment_method' => $validated['payment_method'],
+                'donation_type' => $validated['donation_type'],
+                'status' => $isSettled ? 'Berhasil' : 'Menunggu',
+                'settlement_status' => $validated['settlement_status'],
+                'donated_at' => $validated['donated_at'] ?? now(),
+            ]);
+
+            if ($isSettled && ! empty($validated['user_id'])) {
+                User::where('id', $validated['user_id'])->increment('total_donation', (int) $validated['amount']);
+            }
+
+            return $donation;
+        });
+
+        return back()->with('success', 'Donasi '.$donation->transaction_id.' berhasil dicatat.');
+    }
+
+    public function updateTransaksiSettlement(Request $request, Donation $donation): RedirectResponse|JsonResponse
+    {
+        $validated = $request->validate([
+            'settlement_status' => ['nullable', 'in:settled,unsettled'],
+        ]);
+
+        $nextSettlement = $validated['settlement_status']
+            ?? ($donation->settlement_status === 'settled' ? 'unsettled' : 'settled');
+
+        DB::transaction(function () use ($donation, $nextSettlement): void {
+            $wasSettled = $donation->settlement_status === 'settled';
+            $willBeSettled = $nextSettlement === 'settled';
+
+            $donation->update([
+                'settlement_status' => $nextSettlement,
+                'status' => $willBeSettled ? 'Berhasil' : 'Menunggu',
+            ]);
+
+            if ($donation->user_id && $wasSettled !== $willBeSettled) {
+                if ($willBeSettled) {
+                    User::where('id', $donation->user_id)->increment('total_donation', (int) $donation->amount);
+                } else {
+                    User::where('id', $donation->user_id)
+                        ->where('total_donation', '>=', (int) $donation->amount)
+                        ->decrement('total_donation', (int) $donation->amount);
+                }
+            }
+        });
+
+        if ($request->expectsJson()) {
+            return response()->json([
+                'id' => $donation->id,
+                'settlement_status' => $donation->settlement_status,
+                'status' => $donation->status,
+            ]);
+        }
+
+        return back()->with('success', 'Status settlement transaksi '.($donation->transaction_id ?? $donation->id).' diperbarui.');
+    }
+
+    public function exportFinancialReport(Request $request): Response|StreamedResponse
+    {
+        $validated = $request->validate([
+            'format' => ['nullable', 'in:pdf,excel'],
+            'period' => ['nullable', 'in:mingguan,bulanan,semua'],
+            'status' => ['nullable', 'in:all,settled,unsettled'],
+            'category' => ['nullable', 'string', 'max:50'],
+            'type' => ['nullable', 'in:all,umum,paket'],
+        ]);
+
+        $format = $validated['format'] ?? 'pdf';
+        $period = $validated['period'] ?? 'bulanan';
+        $statusFilter = $validated['status'] ?? 'all';
+        $categoryFilter = $validated['category'] ?? 'all';
+        $typeFilter = $validated['type'] ?? 'all';
+
+        $query = Donation::with(['user', 'campaign'])
+            ->orderByDesc('donated_at')
+            ->orderByDesc('created_at');
+
+        if ($period === 'mingguan') {
+            $query->where('donated_at', '>=', now()->subDays(7));
+        } elseif ($period === 'bulanan') {
+            $query->where('donated_at', '>=', now()->subMonth());
+        }
+
+        if ($statusFilter !== 'all') {
+            $query->where('settlement_status', $statusFilter);
+        }
+
+        if ($typeFilter !== 'all') {
+            $query->where('donation_type', $typeFilter);
+        }
+
+        $rows = $query->get();
+
+        if ($rows->isEmpty() && $period !== 'semua') {
+            $fallbackQuery = Donation::with(['user', 'campaign'])
+                ->orderByDesc('donated_at')
+                ->orderByDesc('created_at');
+
+            if ($statusFilter !== 'all') {
+                $fallbackQuery->where('settlement_status', $statusFilter);
+            }
+            if ($typeFilter !== 'all') {
+                $fallbackQuery->where('donation_type', $typeFilter);
+            }
+            $rows = $fallbackQuery->get();
+        }
+
+        if ($categoryFilter !== 'all') {
+            $rows = $rows->filter(function (Donation $donation) use ($categoryFilter): bool {
+                return $this->normalizeCategoryKey($donation->campaign?->category) === $categoryFilter;
+            })->values();
+        }
+
+        if ($format === 'excel') {
+            $filename = 'laporan-donasi-'.$period.'-'.now()->format('Ymd').'.csv';
+            $headers = [
+                'Content-Type' => 'text/csv; charset=UTF-8',
+                'Content-Disposition' => 'attachment; filename="'.$filename.'"',
+            ];
+
+            return response()->streamDownload(function () use ($rows): void {
+                $handle = fopen('php://output', 'w');
+                fwrite($handle, "\xEF\xBB\xBF");
+                fputcsv($handle, [
+                    'ID Transaksi',
+                    'Tanggal',
+                    'Donatur',
+                    'Program',
+                    'Kategori',
+                    'Jenis Donasi',
+                    'Status Settlement',
+                    'Metode Pembayaran',
+                    'Nominal (Rp)',
+                ]);
+
+                foreach ($rows as $item) {
+                    fputcsv($handle, [
+                        $this->sanitizeCsvCell($item->transaction_id ?: 'BMP-'.str_pad((string) $item->id, 5, '0', STR_PAD_LEFT)),
+                        ($item->donated_at ?? $item->created_at)?->format('Y-m-d H:i') ?? '',
+                        $this->sanitizeCsvCell($item->donor_name ?: ($item->user?->name ?? 'Hamba Allah')),
+                        $this->sanitizeCsvCell($item->campaign?->name ?? 'Program Donasi'),
+                        $this->sanitizeCsvCell($item->campaign?->category ?? 'Umum'),
+                        $item->donation_type === 'paket' ? 'Paket' : 'Umum',
+                        $item->settlement_status === 'settled' ? 'Settled' : 'Unsettled',
+                        $this->sanitizeCsvCell($item->payment_method ?? 'QRIS'),
+                        (int) $item->amount,
+                    ]);
+                }
+
+                fclose($handle);
+            }, $filename, $headers);
+        }
+
+        $totalAmount = (int) $rows->sum('amount');
+        $settledAmount = (int) $rows->where('settlement_status', 'settled')->sum('amount');
+        $unsettledAmount = $totalAmount - $settledAmount;
+
+        $pdf = Pdf::loadView('pdf.financial_report', [
+            'rows' => $rows,
+            'period' => $period,
+            'totalAmount' => $totalAmount,
+            'settledAmount' => $settledAmount,
+            'unsettledAmount' => $unsettledAmount,
+        ]);
+
+        return $pdf->download('laporan-donasi-'.$period.'-'.now()->format('Ymd').'.pdf');
+    }
+
+    public function storeDonatur(StoreDonorRequest $request): RedirectResponse
+    {
+        $validated = $request->validated();
+
+        $user = new User([
+            'name' => $validated['name'],
+            'email' => $validated['email'],
+            'phone' => $validated['phone'] ?? null,
+            'verification_status' => $validated['verification_status'],
+            'notes' => $validated['notes'] ?? null,
+            'password' => Hash::make(Str::random(24)),
+        ]);
+        $user->is_admin = false;
+        $user->save();
+
+        return back()->with('success', 'Donatur '.$user->name.' berhasil ditambahkan.');
+    }
+
+    public function updateDonatur(Request $request, User $user): RedirectResponse
+    {
+        abort_if($user->is_admin, 403);
+
+        $validated = $request->validate([
+            'verification_status' => ['required', 'in:pending,verified,suspended'],
+            'phone' => ['nullable', 'string', 'max:30'],
+            'notes' => ['nullable', 'string', 'max:1000'],
+        ]);
+
+        $user->update($validated);
+
+        return back()->with('success', 'Data donatur berhasil diperbarui.');
+    }
+
+    public function legalitas(): View
+    {
+        $documents = LegalDocument::ordered()->get();
+
+        return view('admin_legalitas', compact('documents'));
+    }
+
+    public function storeLegalitas(StoreLegalDocumentRequest $request): RedirectResponse
+    {
+        $validated = $request->validated();
+
+        if ($request->hasFile('file')) {
+            $validated['file_path'] = $request->file('file')->store('legal-documents', 'public');
+        }
+        unset($validated['file']);
+        $validated['sort_order'] = $validated['sort_order'] ?? (LegalDocument::max('sort_order') + 1);
+
+        LegalDocument::create($validated);
+
+        return back()->with('success', 'Dokumen legalitas berhasil ditambahkan.');
+    }
+
+    public function updateLegalitas(StoreLegalDocumentRequest $request, LegalDocument $legalDocument): RedirectResponse
+    {
+        $validated = $request->validated();
+
+        if ($request->hasFile('file')) {
+            if ($legalDocument->file_path) {
+                Storage::disk('public')->delete($legalDocument->file_path);
+            }
+            $validated['file_path'] = $request->file('file')->store('legal-documents', 'public');
+        }
+        unset($validated['file']);
+
+        $legalDocument->update($validated);
+
+        return back()->with('success', 'Dokumen legalitas berhasil diperbarui.');
+    }
+
+    public function destroyLegalitas(LegalDocument $legalDocument): RedirectResponse
+    {
+        if ($legalDocument->file_path) {
+            Storage::disk('public')->delete($legalDocument->file_path);
+        }
+        $legalDocument->delete();
+
+        return back()->with('success', 'Dokumen legalitas berhasil dihapus.');
+    }
+
+    public function dokumentasi(): View
+    {
+        $documentations = ProgramDocumentation::with('campaign')->ordered()->paginate(20);
+        $campaigns = Campaign::orderBy('name')->get(['id', 'name']);
+
+        return view('admin_dokumentasi', compact('documentations', 'campaigns'));
+    }
+
+    public function storeDokumentasi(StoreProgramDocumentationRequest $request): RedirectResponse
+    {
+        $validated = $request->validated();
+        $validated['image_path'] = $request->file('image')->store('program-documentations', 'public');
+        unset($validated['image']);
+        $validated['sort_order'] = $validated['sort_order'] ?? (ProgramDocumentation::max('sort_order') + 1);
+
+        ProgramDocumentation::create($validated);
+
+        return back()->with('success', 'Dokumentasi lapangan berhasil diunggah.');
+    }
+
+    public function destroyDokumentasi(ProgramDocumentation $documentation): RedirectResponse
+    {
+        if ($documentation->image_path && ! Str::startsWith($documentation->image_path, ['images/', 'assets/'])) {
+            Storage::disk('public')->delete($documentation->image_path);
+        }
+        $documentation->delete();
+
+        return back()->with('success', 'Dokumentasi lapangan berhasil dihapus.');
+    }
+
+    public function penyaluran(): View
+    {
+        $reports = DistributionReport::with('campaign')->orderByDesc('report_date')->paginate(20);
+        $campaigns = Campaign::orderBy('name')->get(['id', 'name']);
+
+        return view('admin_penyaluran', compact('reports', 'campaigns'));
+    }
+
+    public function storePenyaluran(StoreDistributionReportRequest $request): RedirectResponse
+    {
+        $validated = $request->validated();
+
+        if ($request->hasFile('documentation_image')) {
+            $validated['documentation_image'] = $request->file('documentation_image')->store('distribution-reports', 'public');
+        }
+        if ($request->hasFile('attachment')) {
+            $validated['attachment_path'] = $request->file('attachment')->store('distribution-reports', 'public');
+        }
+        unset($validated['attachment']);
+
+        DistributionReport::create($validated);
+
+        return back()->with('success', 'Laporan penyaluran berhasil diterbitkan.');
+    }
+
+    public function destroyPenyaluran(DistributionReport $report): RedirectResponse
+    {
+        if ($report->documentation_image) {
+            Storage::disk('public')->delete($report->documentation_image);
+        }
+        if ($report->attachment_path) {
+            Storage::disk('public')->delete($report->attachment_path);
+        }
+        $report->delete();
+
+        return back()->with('success', 'Laporan penyaluran berhasil dihapus.');
+    }
+
+    private function normalizeCategoryKey(?string $rawCategory): string
+    {
+        $lower = strtolower((string) ($rawCategory ?? 'lainnya'));
+
+        return match (true) {
+            str_contains($lower, 'kesehatan') => 'kesehatan',
+            str_contains($lower, 'pendidikan') => 'pendidikan',
+            str_contains($lower, 'sosial') => 'sosial',
+            str_contains($lower, 'lingkungan') => 'lingkungan',
+            str_contains($lower, 'ibadah') => 'ibadah',
+            default => $lower !== '' ? $lower : 'lainnya',
+        };
+    }
+
+    private function sanitizeCsvCell(string $value): string
+    {
+        if ($value !== '' && in_array($value[0], ['=', '+', '-', '@', "\t", "\r"], true)) {
+            return "'".$value;
+        }
+
+        return $value;
+    }
 }

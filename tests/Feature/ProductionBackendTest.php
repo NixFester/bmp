@@ -1,0 +1,283 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Campaign;
+use App\Models\DistributionReport;
+use App\Models\Donation;
+use App\Models\LegalDocument;
+use App\Models\ProgramDocumentation;
+use App\Models\User;
+use App\Services\PublicHomeCache;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Storage;
+use Tests\TestCase;
+
+class ProductionBackendTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private function createCampaign(array $overrides = []): Campaign
+    {
+        return Campaign::create(array_merge([
+            'name' => 'Beasiswa Pelosok Nusantara',
+            'location' => 'NTT',
+            'nominal' => 100000000,
+            'rfm_score' => 'A+',
+            'status' => 'Aktif',
+            'category' => 'Pendidikan',
+            'image' => 'assets/program-pendidikan.png',
+            'description' => 'Program pendidikan terverifikasi.',
+            'label' => 'Program Utama',
+            'slug' => 'beasiswa-'.uniqid(),
+            'volunteer_target' => 10,
+        ], $overrides));
+    }
+
+    public function test_public_home_loads_cached_data_and_invalidates_on_changes(): void
+    {
+        $campaign = $this->createCampaign();
+
+        ProgramDocumentation::create([
+            'campaign_id' => $campaign->id,
+            'title' => 'Distribusi Buku',
+            'image_path' => 'assets/program-pendidikan.png',
+            'caption' => 'Penyaluran buku di NTT.',
+            'activity_date' => now()->toDateString(),
+            'location' => 'NTT',
+            'status' => 'published',
+            'sort_order' => 1,
+        ]);
+
+        LegalDocument::create([
+            'title' => 'NPWP Resmi Yayasan',
+            'document_type' => 'npwp',
+            'description' => 'Terdaftar resmi.',
+            'document_number' => '01.234.567.8-901.000',
+            'status' => 'published',
+            'sort_order' => 1,
+        ]);
+
+        $response = $this->get('/');
+        $response->assertStatus(200);
+        $response->assertSee('Beasiswa Pelosok Nusantara');
+        $response->assertSee('NPWP Resmi Yayasan');
+        $this->assertTrue(Cache::has(PublicHomeCache::HOME_KEY));
+
+        LegalDocument::create([
+            'title' => 'Izin PUB Kemensos',
+            'document_type' => 'pub',
+            'description' => 'Izin pengumpulan uang dan barang.',
+            'status' => 'published',
+            'sort_order' => 2,
+        ]);
+
+        $this->assertFalse(Cache::has(PublicHomeCache::HOME_KEY));
+
+        $updatedResponse = $this->get('/');
+        $updatedResponse->assertStatus(200);
+        $updatedResponse->assertSee('Izin PUB Kemensos');
+    }
+
+    public function test_guest_checkout_redirects_to_login_and_returns_to_intended_checkout(): void
+    {
+        $campaign = $this->createCampaign();
+        $donor = User::factory()->create([
+            'password' => Hash::make('secret123'),
+        ]);
+
+        $checkoutUri = '/pembayaran?campaign_id='.$campaign->id.'&category=Pendidikan&donation_type=paket&nominal=50000&package_label=Paket%20Peduli&payment=QRIS&title=Paket%20Peduli';
+
+        $this->get($checkoutUri)->assertRedirect('/login');
+
+        $loginResponse = $this->post('/login', [
+            'email' => $donor->email,
+            'password' => 'secret123',
+        ]);
+
+        $loginResponse->assertRedirect(url($checkoutUri));
+    }
+
+    public function test_authenticated_donor_processes_donation_and_downloads_pdf_receipt(): void
+    {
+        $campaign = $this->createCampaign();
+        $donor = User::factory()->create(['total_donation' => 0]);
+        $otherUser = User::factory()->create();
+
+        $response = $this->actingAs($donor)->post('/pembayaran/process', [
+            'campaign_id' => $campaign->id,
+            'nominal' => 100000,
+            'payment' => 'QRIS',
+            'donation_type' => 'paket',
+            'package_label' => 'Paket Pengadaan Sajadah',
+        ]);
+
+        $response->assertRedirect(route('history'));
+        $response->assertSessionHas('success');
+
+        $donation = Donation::firstOrFail();
+        $this->assertSame($donor->id, $donation->user_id);
+        $this->assertSame($donor->name, $donation->donor_name);
+        $this->assertSame('paket', $donation->donation_type);
+        $this->assertSame('Paket Pengadaan Sajadah', $donation->package_label);
+        $this->assertSame('settled', $donation->settlement_status);
+        $this->assertNotEmpty($donation->transaction_id);
+        $this->assertNotEmpty($donation->receipt_number);
+        $this->assertSame(100000, $donor->fresh()->total_donation);
+
+        $receiptResponse = $this->actingAs($donor)->get(route('donations.receipt', $donation));
+        $receiptResponse->assertStatus(200);
+        $this->assertStringContainsString('application/pdf', (string) $receiptResponse->headers->get('content-type'));
+
+        $this->actingAs($otherUser)
+            ->get(route('donations.receipt', $donation))
+            ->assertStatus(403);
+    }
+
+    public function test_donor_can_update_profile_and_cannot_mass_assign_is_admin(): void
+    {
+        $donor = User::factory()->create([
+            'name' => 'Donatur Lama',
+            'total_donation' => 0,
+        ]);
+
+        $donor->fill(['is_admin' => true]);
+        $this->assertFalse((bool) $donor->is_admin);
+
+        $response = $this->actingAs($donor)->put(route('account.profile.update'), [
+            'name' => 'Donatur Baru',
+            'phone' => '+62 812 9999 0000',
+            'preferred_payment_method' => 'VA_BCA',
+            'notifications_enabled' => '1',
+            'is_admin' => true,
+        ]);
+
+        $response->assertRedirect();
+        $fresh = $donor->fresh();
+        $this->assertSame('Donatur Baru', $fresh->name);
+        $this->assertSame('+62 812 9999 0000', $fresh->phone);
+        $this->assertSame('VA_BCA', $fresh->preferred_payment_method);
+        $this->assertTrue($fresh->notifications_enabled);
+        $this->assertFalse($fresh->is_admin);
+    }
+
+    public function test_non_admin_is_blocked_from_admin_routes(): void
+    {
+        $campaign = $this->createCampaign();
+        $donor = User::factory()->create();
+        $donation = Donation::create([
+            'transaction_id' => 'BMP-TEST-0001',
+            'user_id' => $donor->id,
+            'donor_name' => $donor->name,
+            'campaign_id' => $campaign->id,
+            'amount' => 50000,
+            'payment_method' => 'QRIS',
+            'donation_type' => 'umum',
+            'status' => 'Menunggu',
+            'settlement_status' => 'unsettled',
+            'donated_at' => now(),
+        ]);
+
+        $this->actingAs($donor)->get('/admin')->assertRedirect('/dashboard');
+        $this->actingAs($donor)->get(route('admin.reports.export'))->assertRedirect('/dashboard');
+        $this->actingAs($donor)->get(route('admin.legalitas'))->assertRedirect('/dashboard');
+        $this->actingAs($donor)->get(route('admin.dokumentasi'))->assertRedirect('/dashboard');
+        $this->actingAs($donor)->get(route('admin.penyaluran'))->assertRedirect('/dashboard');
+        $this->actingAs($donor)->patch(route('admin.transaksi.settlement', $donation))->assertRedirect('/dashboard');
+    }
+
+    public function test_admin_can_manage_transactions_legal_docs_documentation_reports_and_exports(): void
+    {
+        Storage::fake('public');
+
+        $campaign = $this->createCampaign();
+        $donor = User::factory()->create(['total_donation' => 0]);
+        $admin = User::factory()->create();
+        $admin->is_admin = true;
+        $admin->save();
+
+        // Record manual unsettled donation
+        $this->actingAs($admin)->post(route('admin.transaksi.store'), [
+            'campaign_id' => $campaign->id,
+            'user_id' => $donor->id,
+            'donor_name' => $donor->name,
+            'amount' => 75000,
+            'payment_method' => 'VA_BCA',
+            'donation_type' => 'umum',
+            'settlement_status' => 'unsettled',
+        ])->assertRedirect();
+
+        $donation = Donation::firstOrFail();
+        $this->assertSame('unsettled', $donation->settlement_status);
+        $this->assertSame(0, $donor->fresh()->total_donation);
+
+        // Toggle settlement to settled
+        $this->actingAs($admin)->patch(route('admin.transaksi.settlement', $donation), [
+            'settlement_status' => 'settled',
+        ])->assertRedirect();
+
+        $this->assertSame('settled', $donation->fresh()->settlement_status);
+        $this->assertSame('Berhasil', $donation->fresh()->status);
+        $this->assertSame(75000, $donor->fresh()->total_donation);
+
+        // Create Legal Document with upload
+        $this->actingAs($admin)->post(route('admin.legalitas.store'), [
+            'title' => 'Akta Pendirian Resmi',
+            'document_type' => 'akta',
+            'description' => 'Akta notaris resmi.',
+            'document_number' => 'AHU-0012345',
+            'status' => 'published',
+            'file' => UploadedFile::fake()->create('akta.pdf', 120, 'application/pdf'),
+        ])->assertRedirect();
+
+        $legal = LegalDocument::firstOrFail();
+        $this->assertNotNull($legal->file_path);
+        Storage::disk('public')->assertExists($legal->file_path);
+
+        // Create Program Documentation with image upload
+        $this->actingAs($admin)->post(route('admin.dokumentasi.store'), [
+            'campaign_id' => $campaign->id,
+            'title' => 'Dokumentasi Lapangan Baru',
+            'caption' => 'Penyaluran paket pendidikan.',
+            'activity_date' => now()->toDateString(),
+            'location' => 'Kupang',
+            'status' => 'published',
+            'image' => UploadedFile::fake()->image('field.jpg'),
+        ])->assertRedirect();
+
+        $doc = ProgramDocumentation::firstOrFail();
+        Storage::disk('public')->assertExists($doc->image_path);
+
+        // Create Distribution Report
+        $this->actingAs($admin)->post(route('admin.penyaluran.store'), [
+            'campaign_id' => $campaign->id,
+            'title' => 'Penyaluran Tahap 1',
+            'summary' => 'Penyaluran dana pendidikan selesai.',
+            'distributed_amount' => 5000000,
+            'beneficiaries' => '50 siswa',
+            'location' => 'Kupang',
+            'report_date' => now()->toDateString(),
+            'status' => 'published',
+        ])->assertRedirect();
+
+        $this->assertSame(1, DistributionReport::count());
+
+        // Export PDF and CSV/Excel reports
+        $pdfExport = $this->actingAs($admin)->get(route('admin.reports.export', [
+            'format' => 'pdf',
+            'period' => 'bulanan',
+        ]));
+        $pdfExport->assertStatus(200);
+        $this->assertStringContainsString('application/pdf', (string) $pdfExport->headers->get('content-type'));
+
+        $csvExport = $this->actingAs($admin)->get(route('admin.reports.export', [
+            'format' => 'excel',
+            'period' => 'bulanan',
+        ]));
+        $csvExport->assertStatus(200);
+        $this->assertStringContainsString('text/csv', (string) $csvExport->headers->get('content-type'));
+    }
+}

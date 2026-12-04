@@ -2,33 +2,34 @@
 
 namespace App\Http\Controllers;
 
-use Illuminate\Http\Request;
-use App\Models\Donation;
 use App\Models\Campaign;
+use App\Models\DistributionReport;
+use App\Models\Donation;
+use Illuminate\View\View;
 
 class DashboardController extends Controller
 {
-    public function index()
+    public function index(): View
     {
         $user = auth()->user();
-        
-        $totalDonasi = Donation::where('user_id', $user->id)
-            ->where('status', 'Berhasil')
+
+        $totalDonasi = (int) Donation::where('user_id', $user->id)
+            ->settled()
             ->sum('amount');
-            
+
         $donasiCount = Donation::where('user_id', $user->id)
-            ->where('status', 'Berhasil')
+            ->settled()
             ->count();
 
         $supportedProgramsCount = Donation::where('user_id', $user->id)
-            ->where('status', 'Berhasil')
+            ->settled()
             ->distinct('campaign_id')
             ->count('campaign_id');
 
         $programAktifCount = Campaign::where('status', 'Aktif')->count();
 
-        $programTerbaru = Campaign::withSum(['donations' => function ($q) {
-            $q->where('status', 'Berhasil');
+        $programTerbaru = Campaign::withSum(['donations' => function ($q): void {
+            $q->settled();
         }], 'amount')->whereIn('status', ['Aktif', 'Berjalan'])->latest()->take(12)->get();
 
         $donasiTerakhir = Donation::with('campaign')
@@ -37,13 +38,19 @@ class DashboardController extends Controller
             ->take(3)
             ->get();
 
+        $latestReport = DistributionReport::published()
+            ->with('campaign')
+            ->orderByDesc('report_date')
+            ->first();
+
         return view('dashboard', compact(
             'totalDonasi',
             'donasiCount',
             'supportedProgramsCount',
             'programAktifCount',
             'programTerbaru',
-            'donasiTerakhir'
+            'donasiTerakhir',
+            'latestReport'
         ));
     }
 }

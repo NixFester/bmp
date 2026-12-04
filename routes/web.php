@@ -7,71 +7,61 @@ use App\Http\Controllers\Auth\GoogleAuthController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\ContactController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\DonationController;
 use App\Http\Controllers\ExploreController;
 use App\Http\Controllers\HistoryController;
+use App\Http\Controllers\HomeController;
+use App\Http\Controllers\MediaController;
 use App\Http\Controllers\NewsletterSubscriberController;
 use App\Http\Controllers\ReportController;
 use App\Http\Controllers\VolunteerController;
 use App\Models\Campaign;
-use App\Models\Donation;
-use App\Models\Gallery;
 use App\Models\Volunteer;
 use Barryvdh\DomPDF\Facade\Pdf;
-use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
-Route::get('/', function () {
-    $campaigns = Campaign::with([
-        'donations' => function ($query) {
-            $query->where('status', 'Berhasil')->with('user')->latest()->take(5);
-        },
-    ])
-        ->withSum([
-            'donations' => function ($query) {
-                $query->where('status', 'Berhasil');
-            },
-        ], 'amount')
-        ->whereIn('status', ['Aktif', 'Berjalan'])
-        ->orderByRaw("CASE category WHEN 'Pendidikan' THEN 1 WHEN 'Kesehatan' THEN 2 WHEN 'Sosial & Kemanusiaan' THEN 3 WHEN 'Lingkungan' THEN 4 ELSE 5 END")
-        ->take(4)
-        ->get();
+Route::get('/', [HomeController::class, 'index'])->name('home');
 
-    $allCampaigns = Campaign::select('id', 'name', 'category')
-        ->whereIn('status', ['Aktif', 'Berjalan'])
-        ->get();
+Route::get('/media/{path}', [MediaController::class, 'show'])
+    ->where('path', '.*')
+    ->name('media.show');
 
-    $galleries = Gallery::latest()->take(12)->get();
+Route::middleware('guest')->group(function (): void {
+    Route::get('/login', function () {
+        return view('auth.login');
+    })->name('login');
 
-    return view('welcome', compact('campaigns', 'allCampaigns', 'galleries'));
+    Route::get('/register', function () {
+        return view('auth.register');
+    })->name('register.page');
 });
-
-Route::get('/login', function () {
-    return view('auth.login');
-})->name('login');
 
 Route::get('/admin-login', function () {
     return view('auth.admin-login');
 })->name('admin.login');
 
-Route::post('/newsletter/subscribe', [NewsletterSubscriberController::class, 'subscribe'])->name('newsletter.subscribe');
+Route::post('/newsletter/subscribe', [NewsletterSubscriberController::class, 'subscribe'])
+    ->middleware('throttle:public-forms')
+    ->name('newsletter.subscribe');
 
-Route::post('/login', [AuthController::class, 'login']);
-Route::get('/register', function () {
-    return view('auth.register');
-})->name('register.page');
-Route::post('/register', [AuthController::class, 'register'])->name('register');
+Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:login');
+Route::post('/register', [AuthController::class, 'register'])
+    ->middleware('throttle:register')
+    ->name('register');
 Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
 
 Route::get('/auth/google', [GoogleAuthController::class, 'redirect'])->name('google.login');
 Route::get('/auth/google/callback', [GoogleAuthController::class, 'callback']);
 
-Route::middleware('auth')->group(function () {
+Route::middleware('auth')->group(function (): void {
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
     Route::get('/explore', [ExploreController::class, 'index'])->name('explore');
 
     Route::get('/account', [AccountController::class, 'index'])->name('account');
+    Route::put('/account/profile', [AccountController::class, 'updateProfile'])->name('account.profile.update');
 
     Route::get('/history', [HistoryController::class, 'index'])->name('history');
+    Route::get('/history/{donation}/receipt', [DonationController::class, 'receipt'])->name('donations.receipt');
 
     Route::get('/sertifikat/download', function () {
         $pdf = Pdf::loadView('sertifikat');
@@ -86,33 +76,10 @@ Route::middleware('auth')->group(function () {
     })->name('user.relawan');
 
     Route::post('/user/relawan/{id}/konfirmasi', [VolunteerController::class, 'konfirmasi'])->name('user.relawan.konfirmasi');
-    Route::get('/pembayaran', function (Request $request) {
-        return view('pembayaran', [
-            'nominal' => $request->query('nominal'),
-            'payment' => $request->query('payment'),
-            'category' => $request->query('category'),
-            'title' => $request->query('title'),
-            'campaign_id' => $request->query('campaign_id'),
-        ]);
-    })->name('pembayaran');
-
-    Route::post('/pembayaran/process', function (Request $request) {
-        $request->validate([
-            'campaign_id' => 'required|exists:campaigns,id',
-            'nominal' => 'required|numeric|min:1000',
-            'payment' => 'required|string',
-        ]);
-
-        Donation::create([
-            'user_id' => auth()->id(),
-            'campaign_id' => $request->campaign_id,
-            'amount' => $request->nominal,
-            'payment_method' => $request->payment,
-            'status' => 'Berhasil',
-        ]);
-
-        return redirect('/history')->with('success', 'Pembayaran Berhasil! Terima kasih atas donasi Anda.');
-    })->name('pembayaran.process');
+    Route::get('/pembayaran', [DonationController::class, 'checkout'])->name('pembayaran');
+    Route::post('/pembayaran/process', [DonationController::class, 'process'])
+        ->middleware('throttle:donations')
+        ->name('pembayaran.process');
 });
 
 Route::get('/donate', function () {
@@ -211,7 +178,9 @@ Route::get('/kontak', function () {
     return view('kontak');
 })->name('kontak');
 
-Route::post('/kontak/send', [ContactController::class, 'sendMessage'])->name('kontak.send');
+Route::post('/kontak/send', [ContactController::class, 'sendMessage'])
+    ->middleware('throttle:public-forms')
+    ->name('kontak.send');
 
 Route::get('/privasi', function () {
     return view('privasi');
@@ -239,7 +208,30 @@ Route::middleware(['auth', 'admin'])->group(function () {
     Route::put('/admin/kegiatan/{id}', [AdminController::class, 'updateKegiatan'])->name('admin.kegiatan.update');
     Route::delete('/admin/kegiatan/{id}', [AdminController::class, 'destroyKegiatan'])->name('admin.kegiatan.destroy');
     Route::get('/admin/donatur', [AdminController::class, 'donatur'])->name('admin.donatur');
+    Route::post('/admin/donatur', [AdminController::class, 'storeDonatur'])->name('admin.donatur.store');
+    Route::put('/admin/donatur/{user}', [AdminController::class, 'updateDonatur'])->name('admin.donatur.update');
+
     Route::get('/admin/transaksi', [AdminController::class, 'transaksi'])->name('admin.transaksi');
+    Route::post('/admin/transaksi', [AdminController::class, 'storeTransaksi'])->name('admin.transaksi.store');
+    Route::patch('/admin/transaksi/{donation}/settlement', [AdminController::class, 'updateTransaksiSettlement'])->name('admin.transaksi.settlement');
+
+    Route::get('/admin/reports/export', [AdminController::class, 'exportFinancialReport'])->name('admin.reports.export');
+
+    // Legalitas & Transparansi Admin Routes
+    Route::get('/admin/legalitas', [AdminController::class, 'legalitas'])->name('admin.legalitas');
+    Route::post('/admin/legalitas', [AdminController::class, 'storeLegalitas'])->name('admin.legalitas.store');
+    Route::put('/admin/legalitas/{legalDocument}', [AdminController::class, 'updateLegalitas'])->name('admin.legalitas.update');
+    Route::delete('/admin/legalitas/{legalDocument}', [AdminController::class, 'destroyLegalitas'])->name('admin.legalitas.destroy');
+
+    // Dokumentasi Lapangan Admin Routes
+    Route::get('/admin/dokumentasi', [AdminController::class, 'dokumentasi'])->name('admin.dokumentasi');
+    Route::post('/admin/dokumentasi', [AdminController::class, 'storeDokumentasi'])->name('admin.dokumentasi.store');
+    Route::delete('/admin/dokumentasi/{documentation}', [AdminController::class, 'destroyDokumentasi'])->name('admin.dokumentasi.destroy');
+
+    // Laporan Penyaluran Admin Routes
+    Route::get('/admin/penyaluran', [AdminController::class, 'penyaluran'])->name('admin.penyaluran');
+    Route::post('/admin/penyaluran', [AdminController::class, 'storePenyaluran'])->name('admin.penyaluran.store');
+    Route::delete('/admin/penyaluran/{report}', [AdminController::class, 'destroyPenyaluran'])->name('admin.penyaluran.destroy');
 
     // Relawan Admin Routes
 

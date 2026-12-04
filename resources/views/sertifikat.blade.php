@@ -17,7 +17,7 @@
 <body>
     <div class="certificate">
         <div class="logo">
-            <img src="data:image/png;base64,{{ base64_encode(file_get_contents(public_path('images/logo.webp'))) }}" alt="Bakti Merah Putih Logo" style="height: 100px; display: block; margin: 0 auto;">
+            <img src="data:image/png;base64,{{ base64_encode(file_get_contents(public_path('assets/logo-bmp.png'))) }}" alt="Bakti Merah Putih Logo" style="height: 100px; display: block; margin: 0 auto;">
         </div>
         <div class="title">SERTIFIKAT KEBAIKAN</div>
         <div class="subtitle">Diberikan dengan penuh rasa terima kasih kepada:</div>

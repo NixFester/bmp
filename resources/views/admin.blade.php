@@ -66,12 +66,13 @@
 
                 <!-- Navigation Pills -->
                 <nav class="hidden items-center gap-1 xl:flex">
-                    <a href="{{ route('admin') }}" class="rounded-xl bg-[#12355b] px-3.5 py-2 text-xs font-bold text-white">Control Center</a>
-                    <a href="{{ route('admin.kegiatan') }}" class="rounded-xl px-3.5 py-2 text-xs font-bold text-[#62758a] transition hover:bg-[#f1eee8] hover:text-[#12355b]">Kegiatan</a>
-                    <a href="{{ route('admin.donatur') }}" class="rounded-xl px-3.5 py-2 text-xs font-bold text-[#62758a] transition hover:bg-[#f1eee8] hover:text-[#12355b]">Donatur</a>
-                    <a href="{{ route('admin.transaksi') }}" class="rounded-xl px-3.5 py-2 text-xs font-bold text-[#62758a] transition hover:bg-[#f1eee8] hover:text-[#12355b]">Transaksi</a>
-                    <a href="{{ route('admin.galeri') }}" class="rounded-xl px-3.5 py-2 text-xs font-bold text-[#62758a] transition hover:bg-[#f1eee8] hover:text-[#12355b]">Galeri</a>
-                    <a href="{{ route('admin.artikel') }}" class="rounded-xl px-3.5 py-2 text-xs font-bold text-[#62758a] transition hover:bg-[#f1eee8] hover:text-[#12355b]">Artikel</a>
+                    <a href="{{ route('admin') }}" class="rounded-xl bg-[#12355b] px-3 py-2 text-xs font-bold text-white">Control Center</a>
+                    <a href="{{ route('admin.kegiatan') }}" class="rounded-xl px-3 py-2 text-xs font-bold text-[#62758a] transition hover:bg-[#f1eee8] hover:text-[#12355b]">Kegiatan</a>
+                    <a href="{{ route('admin.donatur') }}" class="rounded-xl px-3 py-2 text-xs font-bold text-[#62758a] transition hover:bg-[#f1eee8] hover:text-[#12355b]">Donatur</a>
+                    <a href="{{ route('admin.transaksi') }}" class="rounded-xl px-3 py-2 text-xs font-bold text-[#62758a] transition hover:bg-[#f1eee8] hover:text-[#12355b]">Transaksi</a>
+                    <a href="{{ route('admin.dokumentasi') }}" class="rounded-xl px-3 py-2 text-xs font-bold text-[#62758a] transition hover:bg-[#f1eee8] hover:text-[#12355b]">Dokumentasi</a>
+                    <a href="{{ route('admin.legalitas') }}" class="rounded-xl px-3 py-2 text-xs font-bold text-[#62758a] transition hover:bg-[#f1eee8] hover:text-[#12355b]">Legalitas</a>
+                    <a href="{{ route('admin.penyaluran') }}" class="rounded-xl px-3 py-2 text-xs font-bold text-[#62758a] transition hover:bg-[#f1eee8] hover:text-[#12355b]">Penyaluran</a>
                 </nav>
 
                 <div class="flex items-center gap-2.5">
@@ -98,8 +99,9 @@
                 <a href="{{ route('admin.kegiatan') }}" class="shrink-0 rounded-lg bg-[#f5f6f8] px-3 py-1.5 text-[11px] font-bold text-[#62758a]">Kegiatan</a>
                 <a href="{{ route('admin.donatur') }}" class="shrink-0 rounded-lg bg-[#f5f6f8] px-3 py-1.5 text-[11px] font-bold text-[#62758a]">Donatur</a>
                 <a href="{{ route('admin.transaksi') }}" class="shrink-0 rounded-lg bg-[#f5f6f8] px-3 py-1.5 text-[11px] font-bold text-[#62758a]">Transaksi</a>
-                <a href="{{ route('admin.galeri') }}" class="shrink-0 rounded-lg bg-[#f5f6f8] px-3 py-1.5 text-[11px] font-bold text-[#62758a]">Galeri</a>
-                <a href="{{ route('admin.artikel') }}" class="shrink-0 rounded-lg bg-[#f5f6f8] px-3 py-1.5 text-[11px] font-bold text-[#62758a]">Artikel</a>
+                <a href="{{ route('admin.dokumentasi') }}" class="shrink-0 rounded-lg bg-[#f5f6f8] px-3 py-1.5 text-[11px] font-bold text-[#62758a]">Dokumentasi</a>
+                <a href="{{ route('admin.legalitas') }}" class="shrink-0 rounded-lg bg-[#f5f6f8] px-3 py-1.5 text-[11px] font-bold text-[#62758a]">Legalitas</a>
+                <a href="{{ route('admin.penyaluran') }}" class="shrink-0 rounded-lg bg-[#f5f6f8] px-3 py-1.5 text-[11px] font-bold text-[#62758a]">Penyaluran</a>
             </div>
         </header>
 
@@ -222,35 +224,38 @@
                             >
                                 Program Baru <span aria-hidden="true">→</span>
                             </button>
+                            <button
+                                type="button"
+                                onclick="toggleAdminModal('modal-add-donasi')"
+                                class="flex items-center justify-between rounded-xl bg-white/[0.08] px-4 py-3 text-left text-xs font-bold transition hover:bg-white/15"
+                            >
+                                Catat Donasi <span aria-hidden="true">→</span>
+                            </button>
+                            <button
+                                type="button"
+                                onclick="toggleAdminModal('modal-add-donatur')"
+                                class="flex items-center justify-between rounded-xl bg-white/[0.08] px-4 py-3 text-left text-xs font-bold transition hover:bg-white/15"
+                            >
+                                Tambah Donatur <span aria-hidden="true">→</span>
+                            </button>
+                            <button
+                                type="button"
+                                onclick="toggleAdminModal('modal-add-penyaluran')"
+                                class="flex items-center justify-between rounded-xl bg-white/[0.08] px-4 py-3 text-left text-xs font-bold transition hover:bg-white/15"
+                            >
+                                Terbitkan Laporan <span aria-hidden="true">→</span>
+                            </button>
                             <a
                                 class="flex items-center justify-between rounded-xl bg-white/[0.08] px-4 py-3 text-xs font-bold transition hover:bg-white/15"
-                                href="{{ route('admin.kegiatan') }}"
+                                href="{{ route('admin.legalitas') }}"
                             >
-                                Kelola Kegiatan &amp; Relawan <span aria-hidden="true">→</span>
+                                Kelola Legalitas &amp; PUB <span aria-hidden="true">→</span>
                             </a>
                             <a
                                 class="flex items-center justify-between rounded-xl bg-white/[0.08] px-4 py-3 text-xs font-bold transition hover:bg-white/15"
-                                href="{{ route('admin.donatur') }}"
+                                href="{{ route('admin.dokumentasi') }}"
                             >
-                                Kelola Data Donatur <span aria-hidden="true">→</span>
-                            </a>
-                            <a
-                                class="flex items-center justify-between rounded-xl bg-white/[0.08] px-4 py-3 text-xs font-bold transition hover:bg-white/15"
-                                href="{{ route('admin.galeri') }}"
-                            >
-                                Kelola Galeri Lapangan <span aria-hidden="true">→</span>
-                            </a>
-                            <a
-                                class="flex items-center justify-between rounded-xl bg-white/[0.08] px-4 py-3 text-xs font-bold transition hover:bg-white/15"
-                                href="{{ route('admin.artikel') }}"
-                            >
-                                Kelola Artikel &amp; Berita <span aria-hidden="true">→</span>
-                            </a>
-                            <a
-                                class="flex items-center justify-between rounded-xl bg-white/[0.08] px-4 py-3 text-xs font-bold transition hover:bg-white/15"
-                                href="{{ route('admin.laporan') }}"
-                            >
-                                Laporan Tahunan <span aria-hidden="true">→</span>
+                                Dokumentasi Lapangan <span aria-hidden="true">→</span>
                             </a>
                         </div>
                     </div>
@@ -474,6 +479,7 @@
                                     <th class="px-5 py-3 font-bold">Metode</th>
                                     <th class="px-5 py-3 font-bold">Nominal</th>
                                     <th class="px-5 py-3 font-bold">Status</th>
+                                    <th class="px-5 py-3 text-right font-bold">Aksi</th>
                                 </tr>
                             </thead>
                             <tbody class="divide-y divide-[#12355b]/[0.08]" id="afp-tx-body"></tbody>
@@ -589,10 +595,195 @@
         </div>
     </div>
 
+    <!-- Modal Catat Donasi Manual -->
+    <div class="hidden fixed inset-0 z-50 flex items-center justify-center bg-[#102a47]/60 p-4 backdrop-blur-sm" id="modal-add-donasi" onclick="toggleAdminModal('modal-add-donasi')">
+        <div class="max-h-[92vh] w-full max-w-xl overflow-y-auto rounded-3xl bg-[#FBFAF7] shadow-2xl" onclick="event.stopPropagation()">
+            <div class="flex items-center justify-between border-b border-[#12355b]/10 px-6 py-5 sm:px-8">
+                <div>
+                    <p class="text-[10px] font-extrabold uppercase tracking-[.18em] text-[#d62828]">Transaksi Masuk</p>
+                    <h3 class="mt-1 font-display text-xl font-extrabold text-[#12355b]">Catat Donasi Manual</h3>
+                </div>
+                <button type="button" onclick="toggleAdminModal('modal-add-donasi')" class="grid h-9 w-9 place-items-center rounded-full bg-[#f1eee8] text-[#12355b] hover:bg-[#e5e0d8]">✕</button>
+            </div>
+            <form action="{{ route('admin.transaksi.store') }}" method="POST">
+                @csrf
+                <div class="space-y-4 p-6 sm:p-8">
+                    <div>
+                        <label class="mb-1.5 block text-xs font-bold text-[#12355b]">Program Tujuan</label>
+                        <select name="campaign_id" required class="w-full rounded-xl border border-[#12355b]/15 bg-white px-4 py-3 text-xs font-semibold outline-none focus:border-[#d62828]">
+                            @foreach($allPrograms as $prog)
+                                <option value="{{ $prog->id }}">{{ $prog->name }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+                    <div class="grid gap-4 sm:grid-cols-2">
+                        <div>
+                            <label class="mb-1.5 block text-xs font-bold text-[#12355b]">Nama Donatur</label>
+                            <input type="text" name="donor_name" required placeholder="Nama donatur" class="w-full rounded-xl border border-[#12355b]/15 bg-white px-4 py-3 text-xs outline-none focus:border-[#d62828]" />
+                        </div>
+                        <div>
+                            <label class="mb-1.5 block text-xs font-bold text-[#12355b]">Akun Donatur (Opsional)</label>
+                            <select name="user_id" class="w-full rounded-xl border border-[#12355b]/15 bg-white px-4 py-3 text-xs font-semibold outline-none focus:border-[#d62828]">
+                                <option value="">Donasi Offline / Non-akun</option>
+                                @foreach($donorsList as $donorItem)
+                                    <option value="{{ $donorItem->id }}">{{ $donorItem->name }} ({{ $donorItem->email }})</option>
+                                @endforeach
+                            </select>
+                        </div>
+                    </div>
+                    <div class="grid gap-4 sm:grid-cols-2">
+                        <div>
+                            <label class="mb-1.5 block text-xs font-bold text-[#12355b]">Nominal (Rp)</label>
+                            <input type="number" name="amount" min="1000" required placeholder="100000" class="w-full rounded-xl border border-[#12355b]/15 bg-white px-4 py-3 text-xs outline-none focus:border-[#d62828]" />
+                        </div>
+                        <div>
+                            <label class="mb-1.5 block text-xs font-bold text-[#12355b]">Metode Pembayaran</label>
+                            <select name="payment_method" required class="w-full rounded-xl border border-[#12355b]/15 bg-white px-4 py-3 text-xs font-semibold outline-none focus:border-[#d62828]">
+                                <option value="QRIS">QRIS / E-Wallet</option>
+                                <option value="VA_BCA">VA BCA</option>
+                                <option value="TRANSFER_BANK">Transfer Bank</option>
+                                <option value="GOPAY">GoPay / OVO</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="grid gap-4 sm:grid-cols-2">
+                        <div>
+                            <label class="mb-1.5 block text-xs font-bold text-[#12355b]">Jenis Donasi</label>
+                            <select name="donation_type" required class="w-full rounded-xl border border-[#12355b]/15 bg-white px-4 py-3 text-xs font-semibold outline-none focus:border-[#d62828]">
+                                <option value="umum">Donasi Umum</option>
+                                <option value="paket">Paket Donasi</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="mb-1.5 block text-xs font-bold text-[#12355b]">Status Settlement</label>
+                            <select name="settlement_status" required class="w-full rounded-xl border border-[#12355b]/15 bg-white px-4 py-3 text-xs font-semibold outline-none focus:border-[#d62828]">
+                                <option value="settled">Settled</option>
+                                <option value="unsettled">Unsettled</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+                <div class="flex items-center justify-end gap-3 border-t border-[#12355b]/10 bg-white px-6 py-4 sm:px-8">
+                    <button type="button" onclick="toggleAdminModal('modal-add-donasi')" class="rounded-xl px-5 py-2.5 text-xs font-bold text-[#62758a] hover:bg-[#f1eee8]">Batal</button>
+                    <button type="submit" class="rounded-xl bg-[#d62828] px-6 py-2.5 text-xs font-bold text-white shadow hover:bg-[#b91e26]">Simpan Transaksi</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal Tambah Donatur -->
+    <div class="hidden fixed inset-0 z-50 flex items-center justify-center bg-[#102a47]/60 p-4 backdrop-blur-sm" id="modal-add-donatur" onclick="toggleAdminModal('modal-add-donatur')">
+        <div class="max-h-[92vh] w-full max-w-lg overflow-y-auto rounded-3xl bg-[#FBFAF7] shadow-2xl" onclick="event.stopPropagation()">
+            <div class="flex items-center justify-between border-b border-[#12355b]/10 px-6 py-5 sm:px-8">
+                <div>
+                    <p class="text-[10px] font-extrabold uppercase tracking-[.18em] text-[#d62828]">Manajemen Donatur</p>
+                    <h3 class="mt-1 font-display text-xl font-extrabold text-[#12355b]">Tambah Donatur Baru</h3>
+                </div>
+                <button type="button" onclick="toggleAdminModal('modal-add-donatur')" class="grid h-9 w-9 place-items-center rounded-full bg-[#f1eee8] text-[#12355b] hover:bg-[#e5e0d8]">✕</button>
+            </div>
+            <form action="{{ route('admin.donatur.store') }}" method="POST">
+                @csrf
+                <div class="space-y-4 p-6 sm:p-8">
+                    <div>
+                        <label class="mb-1.5 block text-xs font-bold text-[#12355b]">Nama Lengkap</label>
+                        <input type="text" name="name" required placeholder="Nama donatur" class="w-full rounded-xl border border-[#12355b]/15 bg-white px-4 py-3 text-xs outline-none focus:border-[#d62828]" />
+                    </div>
+                    <div class="grid gap-4 sm:grid-cols-2">
+                        <div>
+                            <label class="mb-1.5 block text-xs font-bold text-[#12355b]">Email</label>
+                            <input type="email" name="email" required placeholder="donatur@email.com" class="w-full rounded-xl border border-[#12355b]/15 bg-white px-4 py-3 text-xs outline-none focus:border-[#d62828]" />
+                        </div>
+                        <div>
+                            <label class="mb-1.5 block text-xs font-bold text-[#12355b]">Telepon</label>
+                            <input type="text" name="phone" placeholder="+62 812..." class="w-full rounded-xl border border-[#12355b]/15 bg-white px-4 py-3 text-xs outline-none focus:border-[#d62828]" />
+                        </div>
+                    </div>
+                    <div>
+                        <label class="mb-1.5 block text-xs font-bold text-[#12355b]">Status Verifikasi</label>
+                        <select name="verification_status" required class="w-full rounded-xl border border-[#12355b]/15 bg-white px-4 py-3 text-xs font-semibold outline-none focus:border-[#d62828]">
+                            <option value="verified">Terverifikasi</option>
+                            <option value="pending">Menunggu Verifikasi</option>
+                            <option value="suspended">Ditangguhkan</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="mb-1.5 block text-xs font-bold text-[#12355b]">Catatan Internal</label>
+                        <textarea name="notes" rows="2" class="w-full rounded-xl border border-[#12355b]/15 bg-white px-4 py-3 text-xs outline-none focus:border-[#d62828]"></textarea>
+                    </div>
+                </div>
+                <div class="flex items-center justify-end gap-3 border-t border-[#12355b]/10 bg-white px-6 py-4 sm:px-8">
+                    <button type="button" onclick="toggleAdminModal('modal-add-donatur')" class="rounded-xl px-5 py-2.5 text-xs font-bold text-[#62758a] hover:bg-[#f1eee8]">Batal</button>
+                    <button type="submit" class="rounded-xl bg-[#d62828] px-6 py-2.5 text-xs font-bold text-white shadow hover:bg-[#b91e26]">Simpan Donatur</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal Terbitkan Laporan Penyaluran -->
+    <div class="hidden fixed inset-0 z-50 flex items-center justify-center bg-[#102a47]/60 p-4 backdrop-blur-sm" id="modal-add-penyaluran" onclick="toggleAdminModal('modal-add-penyaluran')">
+        <div class="max-h-[92vh] w-full max-w-2xl overflow-y-auto rounded-3xl bg-[#FBFAF7] shadow-2xl" onclick="event.stopPropagation()">
+            <div class="flex items-center justify-between border-b border-[#12355b]/10 px-6 py-5 sm:px-8">
+                <div>
+                    <p class="text-[10px] font-extrabold uppercase tracking-[.18em] text-[#d62828]">Transparansi Penyaluran</p>
+                    <h3 class="mt-1 font-display text-xl font-extrabold text-[#12355b]">Terbitkan Laporan Penyaluran</h3>
+                </div>
+                <button type="button" onclick="toggleAdminModal('modal-add-penyaluran')" class="grid h-9 w-9 place-items-center rounded-full bg-[#f1eee8] text-[#12355b] hover:bg-[#e5e0d8]">✕</button>
+            </div>
+            <form action="{{ route('admin.penyaluran.store') }}" method="POST" enctype="multipart/form-data">
+                @csrf
+                <div class="space-y-4 p-6 sm:p-8">
+                    <div>
+                        <label class="mb-1.5 block text-xs font-bold text-[#12355b]">Judul Laporan</label>
+                        <input type="text" name="title" required placeholder="Contoh: Penyaluran Bantuan Tahap II" class="w-full rounded-xl border border-[#12355b]/15 bg-white px-4 py-3 text-xs outline-none focus:border-[#d62828]" />
+                    </div>
+                    <div class="grid gap-4 sm:grid-cols-2">
+                        <div>
+                            <label class="mb-1.5 block text-xs font-bold text-[#12355b]">Program Terkait</label>
+                            <select name="campaign_id" required class="w-full rounded-xl border border-[#12355b]/15 bg-white px-4 py-3 text-xs font-semibold outline-none focus:border-[#d62828]">
+                                @foreach($allPrograms as $prog)
+                                    <option value="{{ $prog->id }}">{{ $prog->name }}</option>
+                                @endforeach
+                            </select>
+                        </div>
+                        <div>
+                            <label class="mb-1.5 block text-xs font-bold text-[#12355b]">Tanggal Laporan</label>
+                            <input type="date" name="report_date" value="{{ now()->toDateString() }}" required class="w-full rounded-xl border border-[#12355b]/15 bg-white px-4 py-3 text-xs outline-none focus:border-[#d62828]" />
+                        </div>
+                    </div>
+                    <div class="grid gap-4 sm:grid-cols-3">
+                        <div>
+                            <label class="mb-1.5 block text-xs font-bold text-[#12355b]">Dana Tersalurkan (Rp)</label>
+                            <input type="number" name="distributed_amount" min="0" required placeholder="25000000" class="w-full rounded-xl border border-[#12355b]/15 bg-white px-4 py-3 text-xs outline-none focus:border-[#d62828]" />
+                        </div>
+                        <div>
+                            <label class="mb-1.5 block text-xs font-bold text-[#12355b]">Penerima Manfaat</label>
+                            <input type="text" name="beneficiaries" required placeholder="150 keluarga" class="w-full rounded-xl border border-[#12355b]/15 bg-white px-4 py-3 text-xs outline-none focus:border-[#d62828]" />
+                        </div>
+                        <div>
+                            <label class="mb-1.5 block text-xs font-bold text-[#12355b]">Lokasi</label>
+                            <input type="text" name="location" required placeholder="Jawa Tengah" class="w-full rounded-xl border border-[#12355b]/15 bg-white px-4 py-3 text-xs outline-none focus:border-[#d62828]" />
+                        </div>
+                    </div>
+                    <input type="hidden" name="status" value="published" />
+                    <div>
+                        <label class="mb-1.5 block text-xs font-bold text-[#12355b]">Ringkasan Penyaluran</label>
+                        <textarea name="summary" rows="3" required placeholder="Jelaskan dampak dan rincian penyaluran..." class="w-full rounded-xl border border-[#12355b]/15 bg-white px-4 py-3 text-xs outline-none focus:border-[#d62828]"></textarea>
+                    </div>
+                </div>
+                <div class="flex items-center justify-end gap-3 border-t border-[#12355b]/10 bg-white px-6 py-4 sm:px-8">
+                    <button type="button" onclick="toggleAdminModal('modal-add-penyaluran')" class="rounded-xl px-5 py-2.5 text-xs font-bold text-[#62758a] hover:bg-[#f1eee8]">Batal</button>
+                    <button type="submit" class="rounded-xl bg-[#d62828] px-6 py-2.5 text-xs font-bold text-white shadow hover:bg-[#b91e26]">Terbitkan Laporan</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
     <script>
         (function () {
             const transactions = @json($financeTransactions);
             const settledTotal = {{ (int) $settledTotal }};
+            const exportBaseUrl = @json(route('admin.reports.export'));
+            const csrfToken = @json(csrf_token());
             let reportFormat = 'pdf';
 
             window.toggleAdminModal = function (id) {
@@ -737,15 +928,23 @@
             }
 
             window.afpGenerateReport = function (period) {
-                const rows = createReportRows(period);
-                if (reportFormat === 'excel') {
-                    generateExcel(period, rows);
-                } else {
-                    generatePDF(period, rows);
-                }
+                const statusFilter = document.getElementById('afp-filter-status').value;
+                const categoryFilter = document.getElementById('afp-filter-category').value;
+                const typeFilter = document.getElementById('afp-filter-type').value;
+
+                const params = new URLSearchParams({
+                    format: reportFormat,
+                    period: period,
+                    status: statusFilter,
+                    category: categoryFilter,
+                    type: typeFilter,
+                });
+
                 document.getElementById('afp-report-title').textContent = 'Laporan ' + period + ' · ' + reportFormat.toUpperCase();
-                document.getElementById('afp-report-subtitle').textContent = rows.length + ' transaksi · ' + new Date().toLocaleString('id-ID');
+                document.getElementById('afp-report-subtitle').textContent = 'Mengunduh berkas resmi · ' + new Date().toLocaleString('id-ID');
                 document.getElementById('afp-report-badge').textContent = 'Berhasil dibuat';
+
+                window.location.href = exportBaseUrl + '?' + params.toString();
             };
 
             window.afpRenderTable = function () {
@@ -772,9 +971,16 @@
 
                 emptyEl.classList.add('hidden');
                 tbody.innerHTML = filtered.map(function (tx) {
-                    const statusBadge = tx.settlementStatus === 'settled'
+                    const isSettled = tx.settlementStatus === 'settled';
+                    const statusBadge = isSettled
                         ? '<span class="rounded-full bg-[#16a34a]/10 px-2.5 py-1 text-[10px] font-extrabold text-[#16813d]">Settled</span>'
                         : '<span class="rounded-full bg-[#d4a017]/[0.12] px-2.5 py-1 text-[10px] font-extrabold text-[#8a6910]">Unsettled</span>';
+
+                    const nextSettlement = isSettled ? 'unsettled' : 'settled';
+                    const toggleLabel = isSettled ? 'Set Unsettled' : 'Verifikasi Settle';
+                    const toggleBtnClass = isSettled
+                        ? 'rounded-lg border border-[#12355b]/15 px-2.5 py-1 text-[10px] font-bold text-[#62758a] hover:bg-[#f1eee8]'
+                        : 'rounded-lg bg-[#16a34a] px-2.5 py-1 text-[10px] font-bold text-white hover:bg-[#15803d]';
 
                     return '<tr class="hover:bg-[#f8f8f7]">'
                         + '<td class="px-5 py-4"><p class="font-extrabold">' + escapeHTML(tx.transactionId) + '</p><p class="mt-1 text-[10px] text-[#8192a3]">' + escapeHTML(formatDate(tx.donatedAt)) + '</p></td>'
@@ -784,6 +990,14 @@
                         + '<td class="px-5 py-4 text-[#62758a]">' + escapeHTML(paymentLabel(tx.paymentMethod)) + '</td>'
                         + '<td class="px-5 py-4 font-extrabold text-[#d62828]">' + escapeHTML(formatCurrency(tx.amount)) + '</td>'
                         + '<td class="px-5 py-4">' + statusBadge + '</td>'
+                        + '<td class="px-5 py-4 text-right">'
+                        + '<form method="POST" action="/admin/transaksi/' + encodeURIComponent(tx.id) + '/settlement" class="inline">'
+                        + '<input type="hidden" name="_token" value="' + escapeHTML(csrfToken) + '" />'
+                        + '<input type="hidden" name="_method" value="PATCH" />'
+                        + '<input type="hidden" name="settlement_status" value="' + nextSettlement + '" />'
+                        + '<button type="submit" class="' + toggleBtnClass + '">' + toggleLabel + '</button>'
+                        + '</form>'
+                        + '</td>'
                         + '</tr>';
                 }).join('');
             };

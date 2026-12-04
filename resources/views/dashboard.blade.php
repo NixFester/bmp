@@ -239,13 +239,15 @@
                     <span class="rounded-md bg-[#D62828] px-2 py-0.5 text-[9px] font-extrabold uppercase tracking-wider text-white">
                         Update Lapangan Terkini
                     </span>
-                    <span class="text-[10px] font-bold text-[#62758A]">{{ now()->translatedFormat('F Y') }}</span>
+                    <span class="text-[10px] font-bold text-[#62758A]">
+                        {{ $latestReport?->report_date?->translatedFormat('F Y') ?? now()->translatedFormat('F Y') }}
+                    </span>
                 </div>
                 <p class="font-display text-base font-extrabold text-[#12355B] group-hover:text-[#D62828]">
-                    Laporan Penyaluran Terbaru Telah Terbit
+                    {{ $latestReport?->title ?? 'Laporan Penyaluran Terbaru Telah Terbit' }}
                 </p>
                 <p class="text-xs leading-relaxed text-[#62758A]">
-                    Lihat pencatatan transparansi penyaluran dana donatur &amp; laporan kegiatan lengkap di seluruh Indonesia.
+                    {{ $latestReport?->summary ?? 'Lihat pencatatan transparansi penyaluran dana donatur & laporan kegiatan lengkap di seluruh Indonesia.' }}
                 </p>
             </div>
             <span class="flex shrink-0 items-center gap-1.5 self-end text-xs font-bold text-[#D62828] sm:self-center">

@@ -2,15 +2,27 @@
 
 namespace App\Models;
 
-// use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 
-#[Fillable(['name', 'email', 'password', 'is_admin', 'rfm_score', 'total_donation', 'google_id'])]
+#[Fillable([
+    'name',
+    'email',
+    'phone',
+    'password',
+    'rfm_score',
+    'total_donation',
+    'google_id',
+    'verification_status',
+    'preferred_payment_method',
+    'notifications_enabled',
+    'notes',
+])]
 #[Hidden(['password', 'remember_token'])]
 class User extends Authenticatable
 {
@@ -20,11 +32,15 @@ class User extends Authenticatable
     protected $fillable = [
         'name',
         'email',
+        'phone',
         'password',
-        'is_admin',
         'rfm_score',
         'total_donation',
         'google_id',
+        'verification_status',
+        'preferred_payment_method',
+        'notifications_enabled',
+        'notes',
     ];
 
     /**
@@ -37,10 +53,13 @@ class User extends Authenticatable
         return [
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
+            'is_admin' => 'boolean',
+            'notifications_enabled' => 'boolean',
+            'total_donation' => 'integer',
         ];
     }
 
-    public function donations()
+    public function donations(): HasMany
     {
         return $this->hasMany(Donation::class);
     }
