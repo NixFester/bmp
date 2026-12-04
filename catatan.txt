@@ -1,8 +1,0 @@
-buat member baru untuk umum/workshop pas daftar
-list di admin
-jadi untuk dashboardnya ada promosi
-the client want one more role. when user register and fill the basic form like email, name password etc, the user would then get 2 option. one for the magang/training (the current one) while other is for the seminar participant where they need to fill another form
-
-the use case scenario would be a seminar participant. the admin would direct them to register and such then they would give them "promo and benefit" from the admin panel and check wether the people were interesred and contact them and such
-
-so the admin panel has one more feature where they can write the seminar categories and such which would then became an option for the "after" basic registration. the admin panel also has an option to contact them
