@@ -2,6 +2,7 @@
     $donorUser = auth()->user();
     $donorInitials = strtoupper(collect(explode(' ', trim($donorUser->name ?? 'D')))->filter()->take(2)->map(fn ($p) => substr($p, 0, 1))->implode('')) ?: 'D';
     $activeNav = $activeNav ?? '';
+    $isVerified = ($donorUser?->verification_status ?? 'verified') === 'verified';
 @endphp
 <!DOCTYPE html>
 <html lang="id">
@@ -9,6 +10,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>@yield('title', 'Portal Donatur — Bakti Merah Putih')</title>
+    <link rel="icon" type="image/svg+xml" href="{{ asset('favicon.svg') }}">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
@@ -42,15 +44,14 @@
         .no-scrollbar::-webkit-scrollbar { display: none; }
         .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
     </style>
-    <script src="https://unpkg.com/htmx.org@1.9.12"></script>
 </head>
 <body class="bg-[#FBFAF7] antialiased">
-    <main class="min-h-screen bg-[#FBFAF7] pb-20 text-[#12355B] selection:bg-[#D62828] selection:text-white lg:pb-0">
+    <main class="min-h-screen bg-[#FBFAF7] pb-24 text-[#12355B] selection:bg-[#D62828] selection:text-white lg:pb-8">
         <!-- Sticky Topbar -->
         <header class="sticky top-0 z-40 border-b border-[#12355B]/10 bg-[#FBFAF7]/[0.95] backdrop-blur-md">
-            <div class="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
+            <div class="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
                 <div class="flex items-center gap-6">
-                    <a aria-label="Beranda" href="{{ route('dashboard') }}" hx-get="{{ route('dashboard') }}" hx-push-url="true" hx-target="body" hx-swap="outerHTML transition:true">
+                    <a aria-label="Beranda" href="{{ route('dashboard') }}">
                         <img
                             alt="Bakti Merah Putih"
                             class="h-9 w-auto"
@@ -59,14 +60,21 @@
                     </a>
                     <span class="hidden h-5 w-px bg-[#12355B]/15 sm:inline-block"></span>
                     <span class="hidden text-xs font-bold uppercase tracking-wider text-[#D62828] sm:inline-block">
-                        Portal Donatur Terverifikasi
+                        {{ $isVerified ? 'Portal Donatur Terverifikasi' : 'Portal Donatur' }}
                     </span>
                 </div>
-                <div class="flex items-center gap-4">
-                    <button
-                        type="button"
-                        aria-label="Notifikasi"
-                        onclick="window.location.href='{{ route('history') }}'"
+                <div class="flex items-center gap-3">
+                    @if($donorUser?->is_admin)
+                        <a
+                            href="{{ route('admin') }}"
+                            class="hidden rounded-xl border border-[#12355B]/15 bg-white px-3 py-1.5 text-xs font-bold text-[#12355B] transition hover:bg-[#F1EEE8] sm:inline-flex"
+                        >
+                            Control Center
+                        </a>
+                    @endif
+                    <a
+                        aria-label="Riwayat & Notifikasi"
+                        href="{{ route('history') }}"
                         class="relative rounded-full bg-[#F1EEE8] p-2 transition hover:bg-[#E5E0D8]"
                     >
                         <svg aria-hidden="true" fill="none" height="18" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" viewBox="0 0 24 24" width="18">
@@ -74,18 +82,14 @@
                             <path d="M10 21h4" />
                         </svg>
                         <span class="absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-[#D62828]"></span>
-                    </button>
-                    <div class="flex items-center gap-3 border-l border-[#12355B]/10 pl-4">
+                    </a>
+                    <div class="flex items-center gap-3 border-l border-[#12355B]/10 pl-3">
                         <div class="hidden text-right sm:block">
                             <p class="text-xs font-bold text-[#12355B]">{{ $donorUser->name }}</p>
                             <p class="text-[10px] text-[#62758A]">Donatur Dermawan</p>
                         </div>
                         <a
                             href="{{ route('account') }}"
-                            hx-get="{{ route('account') }}"
-                            hx-push-url="true"
-                            hx-target="body"
-                            hx-swap="outerHTML transition:true"
                             class="grid h-9 w-9 place-items-center rounded-full bg-[#12355B] text-xs font-bold text-white shadow transition hover:bg-[#D62828]"
                         >
                             {{ $donorInitials }}
@@ -107,18 +111,14 @@
                             </div>
                             <div class="min-w-0">
                                 <p class="truncate font-display text-sm font-bold text-[#12355B]">{{ $donorUser->name }}</p>
-                                <span class="mt-0.5 inline-block rounded-full bg-[#16A34A]/10 px-2 py-0.5 text-[10px] font-bold text-[#16A34A]">
-                                    ✓ Akun Terverifikasi
+                                <span class="mt-0.5 inline-block rounded-full px-2 py-0.5 text-[10px] font-bold {{ $isVerified ? 'bg-[#16A34A]/10 text-[#16A34A]' : 'bg-[#D4A017]/15 text-[#8A6910]' }}">
+                                    {{ $isVerified ? '✓ Akun Terverifikasi' : 'Menunggu Verifikasi' }}
                                 </span>
                             </div>
                         </div>
                         <nav class="mt-4 space-y-1">
                             <a
                                 href="{{ route('dashboard') }}"
-                                hx-get="{{ route('dashboard') }}"
-                                hx-push-url="true"
-                                hx-target="body"
-                                hx-swap="outerHTML transition:true"
                                 class="flex w-full items-center gap-3 rounded-xl px-4 py-3 text-left text-xs font-bold transition {{ $activeNav === 'dashboard' ? 'bg-[#12355B] text-white shadow-sm' : 'text-[#62758A] hover:bg-[#F1EEE8] hover:text-[#12355B]' }}"
                             >
                                 <svg aria-hidden="true" fill="none" height="18" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" viewBox="0 0 24 24" width="18">
@@ -129,10 +129,6 @@
                             </a>
                             <a
                                 href="{{ route('explore') }}"
-                                hx-get="{{ route('explore') }}"
-                                hx-push-url="true"
-                                hx-target="body"
-                                hx-swap="outerHTML transition:true"
                                 class="flex w-full items-center gap-3 rounded-xl px-4 py-3 text-left text-xs font-bold transition {{ $activeNav === 'explore' ? 'bg-[#12355B] text-white shadow-sm' : 'text-[#62758A] hover:bg-[#F1EEE8] hover:text-[#12355B]' }}"
                             >
                                 <svg aria-hidden="true" fill="none" height="18" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" viewBox="0 0 24 24" width="18">
@@ -143,10 +139,6 @@
                             </a>
                             <a
                                 href="{{ route('history') }}"
-                                hx-get="{{ route('history') }}"
-                                hx-push-url="true"
-                                hx-target="body"
-                                hx-swap="outerHTML transition:true"
                                 class="flex w-full items-center gap-3 rounded-xl px-4 py-3 text-left text-xs font-bold transition {{ $activeNav === 'history' ? 'bg-[#12355B] text-white shadow-sm' : 'text-[#62758A] hover:bg-[#F1EEE8] hover:text-[#12355B]' }}"
                             >
                                 <svg aria-hidden="true" fill="none" height="18" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" viewBox="0 0 24 24" width="18">
@@ -157,10 +149,6 @@
                             </a>
                             <a
                                 href="{{ route('user.relawan') }}"
-                                hx-get="{{ route('user.relawan') }}"
-                                hx-push-url="true"
-                                hx-target="body"
-                                hx-swap="outerHTML transition:true"
                                 class="flex w-full items-center gap-3 rounded-xl px-4 py-3 text-left text-xs font-bold transition {{ $activeNav === 'relawan' ? 'bg-[#12355B] text-white shadow-sm' : 'text-[#62758A] hover:bg-[#F1EEE8] hover:text-[#12355B]' }}"
                             >
                                 <svg aria-hidden="true" fill="none" height="18" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" viewBox="0 0 24 24" width="18">
@@ -172,10 +160,6 @@
                             </a>
                             <a
                                 href="{{ route('account') }}"
-                                hx-get="{{ route('account') }}"
-                                hx-push-url="true"
-                                hx-target="body"
-                                hx-swap="outerHTML transition:true"
                                 class="flex w-full items-center gap-3 rounded-xl px-4 py-3 text-left text-xs font-bold transition {{ $activeNav === 'account' ? 'bg-[#12355B] text-white shadow-sm' : 'text-[#62758A] hover:bg-[#F1EEE8] hover:text-[#12355B]' }}"
                             >
                                 <svg aria-hidden="true" fill="none" height="18" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" viewBox="0 0 24 24" width="18">
@@ -185,6 +169,26 @@
                                 Pengaturan Akun
                             </a>
                         </nav>
+
+                        <div class="mt-4 grid grid-cols-2 gap-2 border-t border-[#12355B]/10 pt-4">
+                            <a
+                                href="{{ route('home') }}"
+                                target="_blank"
+                                rel="noopener"
+                                class="rounded-xl border border-[#12355B]/10 px-2.5 py-2 text-center text-[11px] font-bold text-[#62758A] transition hover:bg-[#F1EEE8] hover:text-[#12355B]"
+                            >
+                                Web Publik ↗
+                            </a>
+                            <form action="{{ route('logout') }}" method="POST">
+                                @csrf
+                                <button
+                                    type="submit"
+                                    class="w-full rounded-xl border border-[#D62828]/20 bg-[#FFF1F1] px-2.5 py-2 text-[11px] font-bold text-[#D62828] transition hover:bg-[#D62828] hover:text-white"
+                                >
+                                    Keluar
+                                </button>
+                            </form>
+                        </div>
                     </div>
 
                     <div class="rounded-2xl bg-[#D62828] p-5 text-white shadow-md">
@@ -211,7 +215,35 @@
                 </aside>
 
                 <!-- Main Content Slot -->
-                <section class="min-w-0">
+                <section class="min-w-0 space-y-5">
+                    @if(session('success'))
+                        <div class="flex items-center justify-between gap-4 rounded-2xl border border-[#16A34A]/20 bg-[#16A34A]/10 px-4 py-3 text-xs font-bold text-[#16813d]">
+                            <span>{{ session('success') }}</span>
+                            <button type="button" onclick="this.parentElement.remove()" class="text-[#16813d] hover:opacity-75" aria-label="Tutup pesan">✕</button>
+                        </div>
+                    @endif
+
+                    @if(session('error'))
+                        <div class="flex items-center justify-between gap-4 rounded-2xl border border-[#D62828]/20 bg-[#FFF1F1] px-4 py-3 text-xs font-bold text-[#D62828]">
+                            <span>{{ session('error') }}</span>
+                            <button type="button" onclick="this.parentElement.remove()" class="text-[#D62828] hover:opacity-75" aria-label="Tutup pesan">✕</button>
+                        </div>
+                    @endif
+
+                    @if($errors->any())
+                        <div class="rounded-2xl border border-[#D62828]/20 bg-[#FFF1F1] px-4 py-3 text-xs text-[#D62828]">
+                            <div class="flex items-center justify-between gap-4">
+                                <p class="font-extrabold">Periksa kembali data yang diisi:</p>
+                                <button type="button" onclick="this.parentElement.parentElement.remove()" class="font-bold hover:opacity-75" aria-label="Tutup error">✕</button>
+                            </div>
+                            <ul class="mt-1 list-disc space-y-0.5 pl-4 font-semibold">
+                                @foreach($errors->all() as $error)
+                                    <li>{{ $error }}</li>
+                                @endforeach
+                            </ul>
+                        </div>
+                    @endif
+
                     @yield('content')
                 </section>
             </div>
@@ -221,10 +253,6 @@
         <nav class="fixed inset-x-0 bottom-0 z-40 flex border-t border-[#12355B]/10 bg-[#FBFAF7]/[0.95] px-3 pb-2 pt-2 shadow-lg backdrop-blur lg:hidden">
             <a
                 href="{{ route('dashboard') }}"
-                hx-get="{{ route('dashboard') }}"
-                hx-push-url="true"
-                hx-target="body"
-                hx-swap="outerHTML transition:true"
                 class="flex flex-1 flex-col items-center gap-1 text-[10px] font-bold {{ $activeNav === 'dashboard' ? 'text-[#D62828]' : 'text-[#8192A3]' }}"
             >
                 <svg aria-hidden="true" fill="none" height="20" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" viewBox="0 0 24 24" width="20">
@@ -235,10 +263,6 @@
             </a>
             <a
                 href="{{ route('explore') }}"
-                hx-get="{{ route('explore') }}"
-                hx-push-url="true"
-                hx-target="body"
-                hx-swap="outerHTML transition:true"
                 class="flex flex-1 flex-col items-center gap-1 text-[10px] font-bold {{ $activeNav === 'explore' ? 'text-[#D62828]' : 'text-[#8192A3]' }}"
             >
                 <svg aria-hidden="true" fill="none" height="20" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" viewBox="0 0 24 24" width="20">
@@ -259,10 +283,6 @@
             </button>
             <a
                 href="{{ route('history') }}"
-                hx-get="{{ route('history') }}"
-                hx-push-url="true"
-                hx-target="body"
-                hx-swap="outerHTML transition:true"
                 class="flex flex-1 flex-col items-center gap-1 text-[10px] font-bold {{ $activeNav === 'history' ? 'text-[#D62828]' : 'text-[#8192A3]' }}"
             >
                 <svg aria-hidden="true" fill="none" height="20" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" viewBox="0 0 24 24" width="20">
@@ -273,10 +293,6 @@
             </a>
             <a
                 href="{{ route('account') }}"
-                hx-get="{{ route('account') }}"
-                hx-push-url="true"
-                hx-target="body"
-                hx-swap="outerHTML transition:true"
                 class="flex flex-1 flex-col items-center gap-1 text-[10px] font-bold {{ $activeNav === 'account' ? 'text-[#D62828]' : 'text-[#8192A3]' }}"
             >
                 <svg aria-hidden="true" fill="none" height="20" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" viewBox="0 0 24 24" width="20">

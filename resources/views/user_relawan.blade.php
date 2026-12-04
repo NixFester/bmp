@@ -77,7 +77,7 @@
                             ✓ Hadir
                         </button>
                     @elseif($displayStatus === 'Berlangsung' || $displayStatus === 'Selesai')
-                        <form action="{{ route('user.relawan.konfirmasi', $volunteer->id) }}" method="POST" hx-post="{{ route('user.relawan.konfirmasi', $volunteer->id) }}" hx-target="this" hx-swap="outerHTML">
+                        <form action="{{ route('user.relawan.konfirmasi', $volunteer->id) }}" method="POST">
                             @csrf
                             <button
                                 type="submit"
@@ -94,10 +94,6 @@
                 <p class="text-sm font-semibold text-[#62758A]">Anda belum memiliki riwayat kegiatan relawan.</p>
                 <a
                     href="{{ route('explore') }}"
-                    hx-get="{{ route('explore') }}"
-                    hx-push-url="true"
-                    hx-target="body"
-                    hx-swap="outerHTML transition:true"
                     class="mt-4 inline-flex items-center gap-2 rounded-xl bg-[#D62828] px-5 py-2.5 text-xs font-bold text-white shadow transition hover:bg-[#b91e26]"
                 >
                     Jelajah Program Relawan

@@ -11,15 +11,6 @@
         </p>
     </div>
 
-    @if(session('success'))
-        <div class="flex items-center gap-3 rounded-2xl border border-[#16A34A]/20 bg-[#16A34A]/10 px-4 py-3 text-xs font-bold text-[#16813d]">
-            <svg aria-hidden="true" fill="none" height="16" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24" width="16">
-                <path d="m5 12 4 4L19 6" />
-            </svg>
-            <span>{{ session('success') }}</span>
-        </div>
-    @endif
-
     <div class="space-y-4">
         @forelse($donations as $donation)
             @php
@@ -79,10 +70,6 @@
                 <p class="text-sm font-semibold text-[#62758A]">Anda belum memiliki riwayat donasi.</p>
                 <a
                     href="{{ route('explore') }}"
-                    hx-get="{{ route('explore') }}"
-                    hx-push-url="true"
-                    hx-target="body"
-                    hx-swap="outerHTML transition:true"
                     class="mt-4 inline-flex items-center gap-2 rounded-xl bg-[#D62828] px-5 py-2.5 text-xs font-bold text-white shadow transition hover:bg-[#b91e26]"
                 >
                     Mulai Donasi

@@ -30,7 +30,12 @@ class DashboardController extends Controller
 
         $programTerbaru = Campaign::withSum(['donations' => function ($q): void {
             $q->settled();
-        }], 'amount')->whereIn('status', ['Aktif', 'Berjalan'])->latest()->take(12)->get();
+        }], 'amount')
+            ->whereIn('status', ['Aktif', 'Berjalan'])
+            ->orderByRaw("CASE category WHEN 'Kesehatan' THEN 1 WHEN 'Pendidikan' THEN 2 WHEN 'Sosial & Kemanusiaan' THEN 3 WHEN 'Lingkungan' THEN 4 ELSE 5 END")
+            ->latest()
+            ->take(12)
+            ->get();
 
         $donasiTerakhir = Donation::with('campaign')
             ->where('user_id', $user->id)

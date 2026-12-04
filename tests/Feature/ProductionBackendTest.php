@@ -319,4 +319,53 @@ class ProductionBackendTest extends TestCase
             ->assertStatus(200)
             ->assertSee('Donatur Tanpa Transaksi');
     }
+
+    public function test_donor_portal_views_render_make_assets_and_unified_shell_without_htmx_or_fake_wallet(): void
+    {
+        $campaign = $this->createCampaign([
+            'image' => 'assets/program-kesehatan.png',
+        ]);
+        $donor = User::factory()->create([
+            'verification_status' => 'verified',
+        ]);
+
+        $donorRoutes = [
+            route('dashboard'),
+            route('explore'),
+            route('history'),
+            route('account'),
+            route('user.relawan'),
+            route('relawan.daftar'),
+            route('pembayaran', [
+                'campaign_id' => $campaign->id,
+                'nominal' => 50000,
+                'payment' => 'QRIS',
+                'category' => 'Kesehatan',
+                'title' => $campaign->name,
+            ]),
+        ];
+
+        foreach ($donorRoutes as $url) {
+            $response = $this->actingAs($donor)->get($url);
+            $response->assertStatus(200);
+            $response->assertSee('Portal Donatur');
+            $response->assertDontSee('hx-swap="outerHTML"', false);
+        }
+
+        $dashboard = $this->actingAs($donor)->get(route('dashboard'));
+        $dashboard->assertSee('assets/program-kesehatan.png');
+        $dashboard->assertDontSee('/storage/assets/');
+
+        $explore = $this->actingAs($donor)->get(route('explore'));
+        $explore->assertSee('assets/program-kesehatan.png');
+        $explore->assertDontSee('/storage/assets/');
+
+        $pembayaran = $this->actingAs($donor)->get(route('pembayaran', [
+            'campaign_id' => $campaign->id,
+            'nominal' => 50000,
+            'payment' => 'QRIS',
+        ]));
+        $pembayaran->assertDontSee('Saldo Kebaikan');
+        $pembayaran->assertDontSee('0812****990');
+    }
 }

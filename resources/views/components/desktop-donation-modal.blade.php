@@ -518,6 +518,15 @@
         });
     }
 
+    if (!window.__bmpDonationEscBound) {
+        window.__bmpDonationEscBound = true;
+        document.addEventListener('keydown', function (e) {
+            if (e.key === 'Escape') {
+                closeDesktopDonationModal();
+            }
+        });
+    }
+
     render();
 })();
 </script>

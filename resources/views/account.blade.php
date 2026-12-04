@@ -8,15 +8,6 @@
 @endphp
 
 <div class="space-y-6 pb-8">
-    @if(session('success'))
-        <div class="flex items-center gap-3 rounded-2xl border border-[#16A34A]/20 bg-[#16A34A]/10 px-4 py-3 text-xs font-bold text-[#16813d]">
-            <svg aria-hidden="true" fill="none" height="16" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24" width="16">
-                <path d="m5 12 4 4L19 6" />
-            </svg>
-            <span>{{ session('success') }}</span>
-        </div>
-    @endif
-
     <!-- Profile Header Card -->
     <div class="rounded-3xl bg-[#12355B] p-6 text-white shadow-lg sm:p-8">
         <div class="flex flex-col gap-6 sm:flex-row sm:items-center sm:justify-between">
@@ -130,10 +121,6 @@
                 </a>
                 <a
                     href="{{ route('user.relawan') }}"
-                    hx-get="{{ route('user.relawan') }}"
-                    hx-push-url="true"
-                    hx-target="body"
-                    hx-swap="outerHTML transition:true"
                     class="rounded-xl border border-[#12355B]/15 bg-[#FBFAF7] px-3.5 py-2 text-xs font-bold text-[#12355B] transition hover:bg-[#F1EEE8]"
                 >
                     Riwayat Relawan

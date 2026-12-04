@@ -5,21 +5,6 @@
 @section('content')
 @php
     $firstName = explode(' ', trim(auth()->user()->name ?? 'Donatur'))[0];
-    $resolveCampaignImage = function ($campaign) {
-        if (!empty($campaign->image)) {
-            if (\Illuminate\Support\Str::startsWith($campaign->image, ['http://', 'https://', '/'])) {
-                return $campaign->image;
-            }
-            if (\Illuminate\Support\Str::startsWith($campaign->image, 'images/')) {
-                return asset($campaign->image);
-            }
-            return asset('storage/' . $campaign->image);
-        }
-        $cat = strtolower((string) ($campaign->category ?? ''));
-        if (str_contains($cat, 'kesehatan')) return asset('assets/program-kesehatan.png');
-        if (str_contains($cat, 'pendidikan')) return asset('assets/program-pendidikan.png');
-        return asset('assets/program-sosial.jpeg');
-    };
 @endphp
 
 <div class="space-y-6 pb-8">
@@ -177,7 +162,7 @@
                             <img
                                 alt="{{ $campaign->name }}"
                                 class="h-full w-full object-cover"
-                                src="{{ $resolveCampaignImage($campaign) }}"
+                                src="{{ $campaign->imageUrl() ?? asset('assets/program-sosial.jpeg') }}"
                             />
                             <span class="absolute left-3 top-3 flex items-center gap-1 rounded-full bg-[#12355B] px-3 py-1 text-[10px] font-bold text-white shadow">
                                 {{ $campaign->category ?? 'Program' }}
