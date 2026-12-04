@@ -136,7 +136,7 @@
                         <br class="hidden sm:inline" /> yang
                         <span class="text-[#F4AAAA] underline decoration-[#D62828]/50 underline-offset-8">
                             langsung dirasakan
-                        </span>.
+                        </span>
                     </h1>
                     <p class="mt-7 max-w-[640px] text-base leading-8 text-white/[0.85] sm:text-xl">
                         Dari pendidikan, kesehatan gratis, aksi tanggap sosial, hingga air bersih.
