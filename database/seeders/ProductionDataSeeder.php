@@ -189,23 +189,31 @@ class ProductionDataSeeder extends Seeder
             );
         }
 
-        // 3. Legal Documents matching .make LegalDocuments collection
+        // 3. Legal Documents (Dokumen resmi menyusul via Portal Pengelola)
         $legalDocsSeed = [
+            [
+                'document_type' => 'akta',
+                'title' => 'Akta Pendirian & SK Kemenkumham',
+                'description' => 'Dokumen pendirian badan hukum Yayasan Bakti Merah Putih sebagai lembaga sosial non-pemerintah yang independen. Berkas resmi segera diunggah melalui portal pengelola.',
+                'document_number' => null,
+                'status' => 'published',
+                'sort_order' => 1,
+            ],
             [
                 'document_type' => 'npwp',
                 'title' => 'NPWP Yayasan',
                 'description' => 'Dokumen identitas perpajakan yayasan sebagai bagian dari tata kelola organisasi. Nomor resmi tidak ditampilkan sebelum berkas publik dikonfirmasi.',
                 'document_number' => null,
                 'status' => 'published',
-                'sort_order' => 1,
+                'sort_order' => 2,
             ],
             [
                 'document_type' => 'nib',
                 'title' => 'Nomor Induk Berusaha (NIB)',
-                'description' => 'Dokumen administrasi kelembagaan untuk mendukung akuntabilitas operasional. Nomor resmi tidak ditampilkan sebelum berkas publik dikonfirmasi.',
+                'description' => 'Dokumen administrasi kelembagaan untuk mendukung akuntabilitas operasional yayasan non-pemerintah. Berkas resmi segera tersedia setelah unggahan admin.',
                 'document_number' => null,
                 'status' => 'published',
-                'sort_order' => 2,
+                'sort_order' => 3,
             ],
             [
                 'document_type' => 'pub',
@@ -213,7 +221,7 @@ class ProductionDataSeeder extends Seeder
                 'description' => 'Informasi perizinan pengumpulan uang atau barang melalui instansi sosial terkait. Berkas dapat ditambahkan oleh pengelola setelah siap dipublikasikan.',
                 'document_number' => null,
                 'status' => 'published',
-                'sort_order' => 3,
+                'sort_order' => 4,
             ],
         ];
 
@@ -224,47 +232,77 @@ class ProductionDataSeeder extends Seeder
             );
         }
 
-        // 4. Program Documentations matching .make ProgramDocumentation collection
+        // 4. Program Documentations matched to real BMP activity photos
         $docsSeed = [
             [
                 'title' => 'Dokumentasi layanan terapi gratis',
                 'program_slug' => 'terapi-medis-gratis',
                 'image_path' => 'assets/program-kesehatan.png',
-                'caption' => 'Dokumentasi lapangan layanan kesehatan dan terapi gratis bagi penerima manfaat.',
+                'caption' => 'Pelayanan terapi gratis bagi warga lanjut usia di RPTRA Taman Gajah, Cipete Selatan.',
                 'activity_date' => '2026-06-18',
-                'location' => 'Indonesia',
+                'location' => 'RPTRA Taman Gajah, Jakarta Selatan',
                 'status' => 'published',
                 'sort_order' => 1,
             ],
             [
-                'title' => 'Dokumentasi dukungan pendidikan',
-                'program_slug' => 'dukungan-guru-honor',
-                'image_path' => 'assets/program-pendidikan.png',
-                'caption' => 'Dokumentasi penyaluran dukungan pendidikan untuk kegiatan belajar dan tenaga pengajar.',
-                'activity_date' => '2026-06-12',
-                'location' => 'Indonesia',
+                'title' => 'Pendampingan sesi terapi kesehatan lansia',
+                'program_slug' => 'terapi-medis-gratis',
+                'image_path' => 'assets/kegiatan-terapi-lansia-2.jpg',
+                'caption' => 'Tim Bakti Merah Putih mendampingi warga lansia mengikuti sesi terapi kesehatan gratis.',
+                'activity_date' => '2026-06-20',
+                'location' => 'Cipete Selatan, Jakarta Selatan',
                 'status' => 'published',
                 'sort_order' => 2,
             ],
             [
-                'title' => 'Dokumentasi berbagi dan bantuan kemanusiaan',
-                'program_slug' => 'tanggap-sosial-kemanusiaan',
-                'image_path' => 'assets/program-sosial.jpeg',
-                'caption' => 'Dokumentasi kegiatan berbagi makanan dan bantuan sosial untuk masyarakat yang membutuhkan.',
-                'activity_date' => '2026-06-05',
-                'location' => 'Indonesia',
+                'title' => 'Dokumentasi dukungan pendidikan',
+                'program_slug' => 'dukungan-guru-honor',
+                'image_path' => 'assets/kegiatan-pendidikan-guru.jpg',
+                'caption' => 'Kunjungan dan apresiasi Bakti untuk Pendidikan bagi para guru yang berjuang di lapangan.',
+                'activity_date' => '2026-06-12',
+                'location' => 'Rumpin, Kabupaten Bogor',
                 'status' => 'published',
                 'sort_order' => 3,
             ],
             [
-                'title' => 'Dokumentasi persiapan program air bersih',
-                'program_slug' => 'sumur-bor-air-bersih',
-                'image_path' => 'assets/program-kesehatan.png',
-                'caption' => 'Dokumentasi tim lapangan dalam persiapan layanan dasar bagi masyarakat penerima manfaat.',
-                'activity_date' => '2026-05-28',
+                'title' => 'Apresiasi pelajar dan kegiatan pembinaan',
+                'program_slug' => 'dukungan-guru-honor',
+                'image_path' => 'assets/program-pendidikan.png',
+                'caption' => 'Penyerahan paket dukungan pendidikan bersama mitra komunitas dan tenaga pengajar.',
+                'activity_date' => '2026-06-14',
                 'location' => 'Indonesia',
                 'status' => 'published',
                 'sort_order' => 4,
+            ],
+            [
+                'title' => 'Dokumentasi berbagi dan bantuan kemanusiaan',
+                'program_slug' => 'tanggap-sosial-kemanusiaan',
+                'image_path' => 'assets/kegiatan-takjil-1.jpg',
+                'caption' => 'Pembagian takjil gratis bersama relawan Bakti Merah Putih di Jl. Raya Fatmawati.',
+                'activity_date' => '2026-06-05',
+                'location' => 'Jl. Raya Fatmawati, Jakarta Selatan',
+                'status' => 'published',
+                'sort_order' => 5,
+            ],
+            [
+                'title' => 'Distribusi paket berbuka puasa untuk warga',
+                'program_slug' => 'tanggap-sosial-kemanusiaan',
+                'image_path' => 'assets/kegiatan-takjil-2.jpg',
+                'caption' => 'Relawan Bakti Merah Putih menyalurkan paket makanan berbuka bagi pekerja jalanan dan warga.',
+                'activity_date' => '2026-06-06',
+                'location' => 'Cipete, Jakarta Selatan',
+                'status' => 'published',
+                'sort_order' => 6,
+            ],
+            [
+                'title' => 'Dokumentasi persiapan program air bersih',
+                'program_slug' => 'sumur-bor-air-bersih',
+                'image_path' => 'assets/program-air-bersih.jpg',
+                'caption' => 'Program Air Bersih Bakti Merah Putih — menghadirkan akses air minum layak bagi warga.',
+                'activity_date' => '2026-05-28',
+                'location' => 'Kabupaten Bekasi & NTT',
+                'status' => 'published',
+                'sort_order' => 7,
             ],
         ];
 
@@ -288,39 +326,39 @@ class ProductionDataSeeder extends Seeder
             );
         }
 
-        // 5. Distribution Reports matching .make DistributionReports collection
+        // 5. Distribution Reports matched to real BMP activity photos
         $reportsSeed = [
             [
                 'title' => 'Penyaluran Layanan Terapi Medis Gratis Juli 2026',
                 'program_slug' => 'terapi-medis-gratis',
-                'summary' => 'Tim medis menyelenggarakan 12 sesi terapi listrik dan laser medis secara cuma-cuma untuk penderita pasca-stroke dan kelumpuhan.',
+                'summary' => 'Tim medis dan relawan menyelenggarakan sesi terapi gratis bagi lansia serta terapi laser medis untuk penderita pasca-stroke dan kelumpuhan.',
                 'distributed_amount' => 185400000,
                 'beneficiaries' => '340 pasien terapi dan 28 balita',
-                'location' => 'Kebumen dan Purworejo, Jawa Tengah',
+                'location' => 'Cipete Selatan Jakarta Selatan, Kebumen & Purworejo',
                 'report_date' => '2026-07-18',
-                'documentation_image' => 'assets/program-kesehatan.png',
+                'documentation_image' => 'assets/kegiatan-terapi-lansia-1.jpg',
                 'status' => 'published',
             ],
             [
-                'title' => 'Apresiasi Guru Honorer dan Paket Belajar NTT',
+                'title' => 'Apresiasi Guru Honorer dan Paket Belajar Pelosok',
                 'program_slug' => 'dukungan-guru-honor',
-                'summary' => 'Penyaluran dukungan operasional dan insentif kesejahteraan bagi guru honorer di wilayah 3T disertai paket belajar baru.',
+                'summary' => 'Penyaluran dukungan operasional dan insentif kesejahteraan bagi guru honorer di wilayah pelosok disertai paket belajar baru.',
                 'distributed_amount' => 135000000,
                 'beneficiaries' => '45 guru honorer dan 310 siswa',
-                'location' => 'Timor Tengah Selatan, Nusa Tenggara Timur',
+                'location' => 'Rumpin Bogor & Timor Tengah Selatan NTT',
                 'report_date' => '2026-07-10',
-                'documentation_image' => 'assets/program-pendidikan.png',
+                'documentation_image' => 'assets/kegiatan-pendidikan-guru.jpg',
                 'status' => 'published',
             ],
             [
-                'title' => 'Dapur Umum Bencana dan Santunan Lansia-Duafa',
+                'title' => 'Berbagi Takjil, Dapur Umum & Santunan Lansia-Duafa',
                 'program_slug' => 'tanggap-sosial-kemanusiaan',
-                'summary' => 'Aksi kemanusiaan terpadu mencakup distribusi makanan bergizi, dapur umum lapangan, dan sembako bagi lansia duafa.',
+                'summary' => 'Aksi kemanusiaan terpadu mencakup pembagian takjil gratis, dapur umum lapangan, dan sembako bagi lansia duafa.',
                 'distributed_amount' => 280000000,
                 'beneficiaries' => '5.200 jiwa penerima bantuan',
-                'location' => 'Sigi, Palu, dan Jakarta Utara',
+                'location' => 'Jakarta Selatan, Sigi & Palu',
                 'report_date' => '2026-06-25',
-                'documentation_image' => 'assets/program-sosial.jpeg',
+                'documentation_image' => 'assets/kegiatan-takjil-1.jpg',
                 'status' => 'published',
             ],
         ];
@@ -346,22 +384,103 @@ class ProductionDataSeeder extends Seeder
             );
         }
 
-        // 6. Gallery records synced to .make assets
+        // 6. Gallery records: real BMP photos + official @yayasanbaktimerahputih YouTube videos
         $galleriesSeed = [
             [
                 'title' => 'Layanan Terapi Medis & Kesehatan Gratis',
                 'category' => 'Kesehatan',
+                'media_type' => 'photo',
+                'youtube_url' => null,
                 'image' => '/assets/program-kesehatan.png',
+                'description' => 'Pelayanan terapi gratis bagi warga lanjut usia di RPTRA Taman Gajah, Cipete Selatan.',
+            ],
+            [
+                'title' => 'Pendampingan Terapi Kesehatan Warga Cipete Selatan',
+                'category' => 'Kesehatan',
+                'media_type' => 'photo',
+                'youtube_url' => null,
+                'image' => '/assets/kegiatan-terapi-lansia-2.jpg',
+                'description' => 'Tim relawan mendampingi warga lansia menggunakan alat terapi kesehatan ringan secara gratis.',
+            ],
+            [
+                'title' => 'Berbagi Takjil Gratis di Jl. Raya Fatmawati',
+                'category' => 'Sosial & Kemanusiaan',
+                'media_type' => 'photo',
+                'youtube_url' => null,
+                'image' => '/assets/kegiatan-takjil-1.jpg',
+                'description' => 'Pembina dan relawan Bakti Merah Putih membagikan paket takjil kepada pengendara dan warga sekitar.',
+            ],
+            [
+                'title' => 'Distribusi Paket Berbuka bersama Relawan BMP',
+                'category' => 'Sosial & Kemanusiaan',
+                'media_type' => 'photo',
+                'youtube_url' => null,
+                'image' => '/assets/kegiatan-takjil-2.jpg',
+                'description' => 'Persiapan ratusan paket berbuka puasa di depan sekretariat Gedung Al Barkat, Fatmawati.',
             ],
             [
                 'title' => 'Dukungan Pendidikan & Guru Honorer',
                 'category' => 'Pendidikan',
+                'media_type' => 'photo',
+                'youtube_url' => null,
                 'image' => '/assets/program-pendidikan.png',
+                'description' => 'Apresiasi dan dukungan sarana belajar untuk generasi muda dan komunitas pembinaan.',
             ],
             [
                 'title' => 'Aksi Sosial & Relawan Kemanusiaan',
                 'category' => 'Sosial & Kemanusiaan',
+                'media_type' => 'photo',
+                'youtube_url' => null,
                 'image' => '/assets/program-sosial.jpeg',
+                'description' => 'Kebersamaan pembina Yayasan Bakti Merah Putih bersama anak-anak penerima manfaat.',
+            ],
+            [
+                'title' => 'Inilah Bakti Merah Putih Berikut Program-Programnya',
+                'category' => 'Sosial & Kemanusiaan',
+                'media_type' => 'video',
+                'youtube_url' => 'https://www.youtube.com/watch?v=-WIMvjdgp5E',
+                'image' => 'https://i.ytimg.com/vi/-WIMvjdgp5E/hqdefault.jpg',
+                'description' => 'Video profil resmi gerakan dan program kemanusiaan Yayasan Bakti Merah Putih — Mengabdi dengan Hati, Berbagi dengan Nurani.',
+            ],
+            [
+                'title' => 'Bakti Untuk Kesehatan — Mengabdi dengan Hati',
+                'category' => 'Kesehatan',
+                'media_type' => 'video',
+                'youtube_url' => 'https://www.youtube.com/watch?v=P1oOZxtYCFY',
+                'image' => 'https://i.ytimg.com/vi/P1oOZxtYCFY/hqdefault.jpg',
+                'description' => 'Dokumentasi aksi nyata layanan kesehatan dan terapi gratis Bakti Merah Putih bagi masyarakat.',
+            ],
+            [
+                'title' => 'Bakti Untuk Pendidikan & Guru Pelosok',
+                'category' => 'Pendidikan',
+                'media_type' => 'video',
+                'youtube_url' => 'https://www.youtube.com/watch?v=cSuwNXlkn3Q',
+                'image' => 'https://i.ytimg.com/vi/cSuwNXlkn3Q/hqdefault.jpg',
+                'description' => 'Kunjungan dan apresiasi kepada para guru yang terus mengabdi mendidik generasi penerus bangsa.',
+            ],
+            [
+                'title' => 'Program Air Bersih — Satu Langkah, Sejuta Manfaat',
+                'category' => 'Lingkungan',
+                'media_type' => 'video',
+                'youtube_url' => 'https://www.youtube.com/watch?v=jedBVuzTriQ',
+                'image' => 'https://i.ytimg.com/vi/jedBVuzTriQ/hqdefault.jpg',
+                'description' => 'Penyediaan akses air bersih layak minum untuk warga yang membutuhkan melalui Program Air Bersih BMP.',
+            ],
+            [
+                'title' => 'Bakti Untuk Pejuang Pena — Mereka Menulis, Kita Terinspirasi',
+                'category' => 'Pendidikan',
+                'media_type' => 'video',
+                'youtube_url' => 'https://www.youtube.com/watch?v=5NQ7zlgtN6Y',
+                'image' => 'https://i.ytimg.com/vi/5NQ7zlgtN6Y/hqdefault.jpg',
+                'description' => 'Apresiasi Bakti Merah Putih atas dedikasi para jurnalis dan penulis yang menyampaikan informasi ke masyarakat.',
+            ],
+            [
+                'title' => 'Semarak HUT RI bersama Al-Barkat & Bakti Merah Putih',
+                'category' => 'Sosial & Kemanusiaan',
+                'media_type' => 'video',
+                'youtube_url' => 'https://www.youtube.com/shorts/CQDJNH0an4o',
+                'image' => 'https://i.ytimg.com/vi/CQDJNH0an4o/hqdefault.jpg',
+                'description' => 'Kebersamaan relawan dan warga dalam perayaan Hari Kemerdekaan bersama Bakti Merah Putih.',
             ],
         ];
 
@@ -370,7 +489,10 @@ class ProductionDataSeeder extends Seeder
                 ['title' => $galleryData['title']],
                 [
                     'category' => $galleryData['category'],
+                    'media_type' => $galleryData['media_type'],
+                    'youtube_url' => $galleryData['youtube_url'],
                     'image' => $galleryData['image'],
+                    'description' => $galleryData['description'],
                 ]
             );
         }

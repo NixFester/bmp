@@ -14,6 +14,7 @@ class HomeController extends Controller
         return view('welcome', [
             'publicPrograms' => $data['publicPrograms'],
             'legalDocuments' => $data['legalDocuments'],
+            'publicGalleries' => $data['publicGalleries'],
         ]);
     }
 }

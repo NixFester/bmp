@@ -214,7 +214,7 @@
                                     <div class="w-full md:w-40 h-40 rounded-2xl overflow-hidden shrink-0 relative">
                                         <img src="{{ $campaign->image ? asset($campaign->image) : 'https://images.unsplash.com/photo-1542601906990-b4d3fb778b09?w=800&h=600&fit=crop' }}" class="w-full h-full object-cover" alt="{{ $campaign->name }}">
                                         @if($campaign->status == 'Berjalan')
-                                            <span class="absolute top-2 left-2 bg-amber-500 text-white text-[10px] font-bold px-2 py-1 rounded-md uppercase tracking-wider">Sedang Berjalan</span>
+                                            <span class="absolute top-2 left-2 bg-[#D62828] text-white text-[10px] font-bold px-2 py-1 rounded-md uppercase tracking-wider">Sedang Berjalan</span>
                                         @else
                                             <span class="absolute top-2 left-2 bg-red-600 text-white text-[10px] font-bold px-2 py-1 rounded-md uppercase tracking-wider">Mendesak</span>
                                         @endif

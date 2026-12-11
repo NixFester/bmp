@@ -1,8 +1,8 @@
 @extends('layouts.admin')
 
-@section('title', 'Galeri Foto')
+@section('title', 'Galeri Foto & Video')
 @section('eyebrow', 'Konten Publik')
-@section('heading', 'Kelola Galeri Foto')
+@section('heading', 'Kelola Galeri Foto & Video')
 
 @section('header-actions')
     <button
@@ -41,7 +41,7 @@
     <!-- Gallery Table -->
     <section class="mt-6 overflow-hidden rounded-3xl border border-[#12355b]/10 bg-white shadow-sm">
         <div class="border-b border-[#12355b]/10 px-6 py-5">
-            <h2 class="font-display text-lg font-extrabold">Daftar Foto Galeri</h2>
+            <h2 class="font-display text-lg font-extrabold">Daftar Foto &amp; Video Galeri</h2>
             <p class="mt-0.5 text-xs text-[#62758a]">Menampilkan {{ $galleries->count() }} dari {{ $galleries->total() }} item galeri.</p>
         </div>
 
@@ -49,7 +49,8 @@
             <table class="w-full min-w-[760px] text-left text-xs">
                 <thead class="border-b border-[#12355b]/10 bg-[#f8f8f7] text-[10px] uppercase tracking-wider text-[#8192a3]">
                     <tr>
-                        <th class="px-5 py-3.5 font-bold">Foto</th>
+                        <th class="px-5 py-3.5 font-bold">Pratinjau</th>
+                        <th class="px-5 py-3.5 font-bold">Tipe</th>
                         <th class="px-5 py-3.5 font-bold">Judul &amp; Deskripsi</th>
                         <th class="px-5 py-3.5 font-bold">Kategori</th>
                         <th class="px-5 py-3.5 text-right font-bold">Aksi</th>
@@ -59,12 +60,35 @@
                     @forelse($galleries as $gallery)
                         <tr class="transition hover:bg-[#f8f8f7]">
                             <td class="px-5 py-4">
-                                <img src="{{ $gallery->image }}" alt="{{ $gallery->title }}" class="h-14 w-20 rounded-xl border border-[#12355b]/10 object-cover" />
+                                <div class="relative h-14 w-20 overflow-hidden rounded-xl border border-[#12355b]/10 bg-[#f1eee8]">
+                                    <img src="{{ $gallery->thumbnailUrl() }}" alt="{{ $gallery->title }}" class="h-full w-full object-cover" />
+                                    @if($gallery->isVideo())
+                                        <span class="absolute inset-0 grid place-items-center bg-black/35 text-white">
+                                            <svg class="h-5 w-5" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+                                        </span>
+                                    @endif
+                                </div>
+                            </td>
+                            <td class="px-5 py-4">
+                                @if($gallery->isVideo())
+                                    <span class="inline-flex items-center gap-1 rounded-full bg-[#d62828]/10 px-2.5 py-1 text-[10px] font-extrabold text-[#d62828]">
+                                        Video YT
+                                    </span>
+                                @else
+                                    <span class="inline-flex items-center gap-1 rounded-full bg-[#12355b]/10 px-2.5 py-1 text-[10px] font-extrabold text-[#12355b]">
+                                        Foto
+                                    </span>
+                                @endif
                             </td>
                             <td class="max-w-md px-5 py-4">
                                 <p class="font-bold text-[#12355b]">{{ $gallery->title }}</p>
                                 @if($gallery->description)
                                     <p class="mt-0.5 line-clamp-2 text-[11px] text-[#62758a]">{{ $gallery->description }}</p>
+                                @endif
+                                @if($gallery->isVideo() && $gallery->youtube_url)
+                                    <a href="{{ $gallery->youtube_url }}" target="_blank" rel="noopener" class="mt-1 inline-block text-[10px] font-semibold text-[#d62828] hover:underline">
+                                        {{ $gallery->youtube_url }}
+                                    </a>
                                 @endif
                             </td>
                             <td class="px-5 py-4">
@@ -93,7 +117,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="4" class="px-5 py-12 text-center text-xs text-[#62758a]">
+                            <td colspan="5" class="px-5 py-12 text-center text-xs text-[#62758a]">
                                 Belum ada data galeri yang sesuai.
                             </td>
                         </tr>
@@ -125,20 +149,32 @@
                 @csrf
                 <div class="space-y-4 p-6 sm:p-8">
                     <div>
-                        <label class="mb-1.5 block text-xs font-bold text-[#12355b]">Gambar / Foto</label>
-                        <input type="file" name="image" required accept="image/*" class="w-full text-xs text-[#62758a]" />
+                        <label class="mb-1.5 block text-xs font-bold text-[#12355b]">Jenis Media</label>
+                        <select name="media_type" onchange="toggleGalleryMediaFields('add', this.value)" class="w-full rounded-xl border border-[#12355b]/15 bg-white px-4 py-3 text-xs font-bold outline-none focus:border-[#d62828]">
+                            <option value="photo">Foto Kegiatan</option>
+                            <option value="video">Video YouTube</option>
+                        </select>
+                    </div>
+                    <div id="add-youtube-wrap" class="hidden">
+                        <label class="mb-1.5 block text-xs font-bold text-[#12355b]">URL Video YouTube</label>
+                        <input id="add-youtube-input" type="url" name="youtube_url" placeholder="https://www.youtube.com/watch?v=... atau https://youtube.com/shorts/..." class="w-full rounded-xl border border-[#12355b]/15 bg-white px-4 py-3 text-xs outline-none focus:border-[#d62828]" />
+                        <p class="mt-1 text-[10px] text-[#62758a]">Thumbnail YouTube akan diambil otomatis jika foto sampul tidak diunggah.</p>
+                    </div>
+                    <div>
+                        <label id="add-image-label" class="mb-1.5 block text-xs font-bold text-[#12355b]">Gambar / Foto</label>
+                        <input id="add-image-input" type="file" name="image" required accept="image/*" class="w-full text-xs text-[#62758a]" />
                     </div>
                     <div>
                         <label class="mb-1.5 block text-xs font-bold text-[#12355b]">Judul</label>
-                        <input type="text" name="title" required placeholder="Contoh: Peresmian Gedung Sekolah" class="w-full rounded-xl border border-[#12355b]/15 bg-white px-4 py-3 text-xs outline-none focus:border-[#d62828]" />
+                        <input type="text" name="title" required placeholder="Contoh: Peresmian Sumur Air Bersih" class="w-full rounded-xl border border-[#12355b]/15 bg-white px-4 py-3 text-xs outline-none focus:border-[#d62828]" />
                     </div>
                     <div>
                         <label class="mb-1.5 block text-xs font-bold text-[#12355b]">Kategori</label>
-                        <input type="text" name="category" required placeholder="Contoh: Pendidikan, Kesehatan, Lingkungan" class="w-full rounded-xl border border-[#12355b]/15 bg-white px-4 py-3 text-xs outline-none focus:border-[#d62828]" />
+                        <input type="text" name="category" required placeholder="Contoh: Pendidikan, Kesehatan, Sosial & Kemanusiaan, Lingkungan" class="w-full rounded-xl border border-[#12355b]/15 bg-white px-4 py-3 text-xs outline-none focus:border-[#d62828]" />
                     </div>
                     <div>
                         <label class="mb-1.5 block text-xs font-bold text-[#12355b]">Deskripsi (Opsional)</label>
-                        <textarea name="description" rows="3" placeholder="Tuliskan deskripsi galeri..." class="w-full rounded-xl border border-[#12355b]/15 bg-white px-4 py-3 text-xs outline-none focus:border-[#d62828]"></textarea>
+                        <textarea name="description" rows="3" placeholder="Tuliskan deskripsi kegiatan..." class="w-full rounded-xl border border-[#12355b]/15 bg-white px-4 py-3 text-xs outline-none focus:border-[#d62828]"></textarea>
                     </div>
                 </div>
                 <div class="flex items-center justify-end gap-3 border-t border-[#12355b]/10 bg-white px-6 py-4 sm:px-8">
@@ -151,6 +187,7 @@
 
     <!-- Modals Edit Galeri -->
     @foreach($galleries as $gallery)
+        @php $isVideoItem = $gallery->isVideo(); @endphp
         <div data-admin-modal class="hidden fixed inset-0 z-50 flex items-center justify-center bg-[#102a47]/60 p-4 backdrop-blur-sm" id="modal-edit-galeri-{{ $gallery->id }}" onclick="closeAdminModal('modal-edit-galeri-{{ $gallery->id }}')">
             <div class="max-h-[92vh] w-full max-w-xl overflow-y-auto rounded-3xl bg-[#FBFAF7] shadow-2xl" onclick="event.stopPropagation()">
                 <div class="flex items-center justify-between border-b border-[#12355b]/10 px-6 py-5 sm:px-8">
@@ -165,8 +202,19 @@
                     @method('PUT')
                     <div class="space-y-4 p-6 sm:p-8">
                         <div>
-                            <label class="mb-1.5 block text-xs font-bold text-[#12355b]">Gambar Saat Ini</label>
-                            <img src="{{ $gallery->image }}" alt="{{ $gallery->title }}" class="h-24 w-32 rounded-xl border border-[#12355b]/10 object-cover" />
+                            <label class="mb-1.5 block text-xs font-bold text-[#12355b]">Pratinjau Saat Ini</label>
+                            <img src="{{ $gallery->thumbnailUrl() }}" alt="{{ $gallery->title }}" class="h-24 w-36 rounded-xl border border-[#12355b]/10 object-cover" />
+                        </div>
+                        <div>
+                            <label class="mb-1.5 block text-xs font-bold text-[#12355b]">Jenis Media</label>
+                            <select name="media_type" onchange="toggleGalleryMediaFields('edit-{{ $gallery->id }}', this.value)" class="w-full rounded-xl border border-[#12355b]/15 bg-white px-4 py-3 text-xs font-bold outline-none focus:border-[#d62828]">
+                                <option value="photo" {{ ! $isVideoItem ? 'selected' : '' }}>Foto Kegiatan</option>
+                                <option value="video" {{ $isVideoItem ? 'selected' : '' }}>Video YouTube</option>
+                            </select>
+                        </div>
+                        <div id="edit-{{ $gallery->id }}-youtube-wrap" class="{{ $isVideoItem ? '' : 'hidden' }}">
+                            <label class="mb-1.5 block text-xs font-bold text-[#12355b]">URL Video YouTube</label>
+                            <input id="edit-{{ $gallery->id }}-youtube-input" type="url" name="youtube_url" value="{{ $gallery->youtube_url }}" {{ $isVideoItem ? 'required' : '' }} placeholder="https://www.youtube.com/watch?v=..." class="w-full rounded-xl border border-[#12355b]/15 bg-white px-4 py-3 text-xs outline-none focus:border-[#d62828]" />
                         </div>
                         <div>
                             <label class="mb-1.5 block text-xs font-bold text-[#12355b]">Upload Gambar Baru (Opsional)</label>
@@ -193,4 +241,21 @@
             </div>
         </div>
     @endforeach
+@endpush
+
+@push('scripts')
+    <script>
+        window.toggleGalleryMediaFields = function (prefix, type) {
+            const ytWrap = document.getElementById(prefix + '-youtube-wrap');
+            const ytInput = document.getElementById(prefix + '-youtube-input');
+            const imgInput = document.getElementById(prefix + '-image-input');
+            const imgLabel = document.getElementById(prefix + '-image-label');
+            const isVideo = type === 'video';
+
+            if (ytWrap) ytWrap.classList.toggle('hidden', !isVideo);
+            if (ytInput) ytInput.required = isVideo;
+            if (imgInput) imgInput.required = !isVideo;
+            if (imgLabel) imgLabel.textContent = isVideo ? 'Gambar Sampul Kustom (Opsional)' : 'Gambar / Foto';
+        };
+    </script>
 @endpush

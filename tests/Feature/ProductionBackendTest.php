@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\Campaign;
 use App\Models\DistributionReport;
 use App\Models\Donation;
+use App\Models\Gallery;
 use App\Models\LegalDocument;
 use App\Models\ProgramDocumentation;
 use App\Models\User;
@@ -486,5 +487,93 @@ class ProductionBackendTest extends TestCase
         $this->assertSame('+62 812 3333 4444', $donor->phone);
         $this->assertNotNull($donor->verified_at);
         $this->assertNotNull($donor->email_verified_at);
+    }
+
+    public function test_public_pages_show_structure_legality_youtube_gallery_collaboration_and_red_theme(): void
+    {
+        LegalDocument::create([
+            'title' => 'Akta Pendirian & SK Kemenkumham',
+            'document_type' => 'akta',
+            'description' => 'Badan hukum yayasan non-pemerintah.',
+            'status' => 'published',
+            'sort_order' => 1,
+        ]);
+
+        Gallery::create([
+            'title' => 'Berbagi Takjil Gratis di Jl. Raya Fatmawati',
+            'category' => 'Sosial & Kemanusiaan',
+            'media_type' => 'photo',
+            'image' => '/assets/kegiatan-takjil-1.jpg',
+            'description' => 'Pembagian takjil gratis bersama relawan BMP.',
+        ]);
+
+        Gallery::create([
+            'title' => 'Inilah Bakti Merah Putih Berikut Program-Programnya',
+            'category' => 'Sosial & Kemanusiaan',
+            'media_type' => 'video',
+            'youtube_url' => 'https://www.youtube.com/watch?v=-WIMvjdgp5E',
+            'image' => 'https://i.ytimg.com/vi/-WIMvjdgp5E/hqdefault.jpg',
+            'description' => 'Video profil resmi Yayasan Bakti Merah Putih.',
+        ]);
+
+        PublicHomeCache::flush();
+
+        $home = $this->get('/');
+        $home->assertStatus(200);
+        $home->assertSee('Struktur Yayasan');
+        $home->assertSee('Atta Ul Karim');
+        $home->assertSee('Rifai Akif');
+        $home->assertSee('Non-Pemerintah');
+        $home->assertSee('Akta Pendirian');
+        $home->assertSee('Legalitas &amp; Transparansi', false);
+        $home->assertSee('-WIMvjdgp5E');
+        $home->assertSee('adminbaktimerahputih@gmail.com');
+        $home->assertSee('0856-104-2026');
+        $home->assertSee('Persyaratan Kolaborasi');
+        $home->assertDontSee('#F0B64B');
+        $home->assertDontSee('#FFF5DE');
+        $home->assertDontSee('#E4B759');
+
+        $galeri = $this->get(route('galeri'));
+        $galeri->assertStatus(200);
+        $galeri->assertSee('https://www.youtube-nocookie.com/embed/-WIMvjdgp5E?rel=0', false);
+        $galeri->assertSee('/assets/kegiatan-takjil-1.jpg', false);
+
+        $kontak = $this->get(route('kontak'));
+        $kontak->assertStatus(200);
+        $kontak->assertSee('Kolaborasi Hubungi Kemana?');
+        $kontak->assertSee('Persyaratan Kolaborasi');
+        $kontak->assertDontSee('+62 811 1234 5678');
+
+        $tentang = $this->get(route('tentang-kami'));
+        $tentang->assertStatus(200);
+        $tentang->assertSee('Struktur Yayasan Bakti Merah Putih');
+        $tentang->assertSee('Non-Pemerintah');
+    }
+
+    public function test_admin_can_store_youtube_video_gallery_item_without_image_upload(): void
+    {
+        $admin = User::factory()->create();
+        $admin->is_admin = true;
+        $admin->save();
+
+        Cache::put(PublicHomeCache::HOME_KEY, ['cached' => true], 600);
+
+        $response = $this->actingAs($admin)->post(route('admin.galeri.store'), [
+            'media_type' => 'video',
+            'title' => 'Program Air Bersih BMP',
+            'category' => 'Lingkungan',
+            'youtube_url' => 'https://www.youtube.com/watch?v=jedBVuzTriQ',
+            'description' => 'Dokumentasi penyediaan air bersih layak minum.',
+        ]);
+
+        $response->assertRedirect();
+        $response->assertSessionHas('success');
+
+        $gallery = Gallery::where('title', 'Program Air Bersih BMP')->firstOrFail();
+        $this->assertTrue($gallery->isVideo());
+        $this->assertSame('jedBVuzTriQ', $gallery->youtubeId());
+        $this->assertSame('https://i.ytimg.com/vi/jedBVuzTriQ/hqdefault.jpg', $gallery->thumbnailUrl());
+        $this->assertFalse(Cache::has(PublicHomeCache::HOME_KEY));
     }
 }

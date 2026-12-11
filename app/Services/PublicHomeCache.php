@@ -17,7 +17,11 @@ class PublicHomeCache
     /**
      * Retrieve cached public home page data.
      *
-     * @return array{publicPrograms: array<int, array<string, mixed>>, legalDocuments: array<int, array<string, mixed>>}
+     * @return array{
+     *     publicPrograms: array<int, array<string, mixed>>,
+     *     legalDocuments: array<int, array<string, mixed>>,
+     *     publicGalleries: array<int, array<string, mixed>>
+     * }
      */
     public static function getHomeData(): array
     {
@@ -44,7 +48,7 @@ class PublicHomeCache
                 ->take(4)
                 ->get();
 
-            $galleries = Gallery::latest()->take(12)->get();
+            $galleries = Gallery::orderByDesc('created_at')->orderByDesc('id')->take(24)->get();
 
             $publicPrograms = $campaigns->map(function (Campaign $campaign) use ($galleries): array {
                 $meta = self::categoryMeta($campaign->category);
@@ -67,17 +71,14 @@ class PublicHomeCache
 
                 if ($docs->isEmpty()) {
                     $docs = $galleries->filter(function (Gallery $gallery) use ($meta): bool {
-                        return str_contains(strtolower((string) $gallery->category), $meta['key']);
+                        return ! $gallery->isVideo()
+                            && str_contains(strtolower((string) $gallery->category), $meta['key']);
                     })->map(function (Gallery $gallery): array {
-                        $url = Str::startsWith($gallery->image, '/')
-                            ? asset(ltrim($gallery->image, '/'))
-                            : asset($gallery->image);
-
                         return [
                             'id' => 'gal-'.$gallery->id,
                             'caption' => $gallery->title.($gallery->description ? ' — '.Str::limit($gallery->description, 80) : ''),
                             'date' => optional($gallery->created_at)->toIso8601String() ?? now()->toIso8601String(),
-                            'imageUrl' => $url,
+                            'imageUrl' => $gallery->thumbnailUrl(),
                             'imageAlt' => $gallery->title,
                             'location' => 'Indonesia',
                         ];
@@ -134,16 +135,44 @@ class PublicHomeCache
                         'description' => $document->description,
                         'documentNumber' => $document->document_number,
                         'badge' => 'Dokumen Resmi',
-                        'status' => $fileUrl ? 'Pratinjau tersedia' : ($document->document_number ? 'No. '.$document->document_number : 'Ringkasan legal tersedia'),
+                        'status' => $fileUrl ? 'Pratinjau tersedia' : ($document->document_number ? 'No. '.$document->document_number : 'Berkas resmi segera diunggah'),
                         'href' => $fileUrl ?: ($document->document_type === 'pub' ? route('laporan') : null),
                     ];
                 })
                 ->values()
                 ->all();
 
+            $photoGalleries = $galleries->filter(fn (Gallery $gallery): bool => ! $gallery->isVideo())->take(4)->values();
+            $videoGalleries = $galleries->filter(fn (Gallery $gallery): bool => $gallery->isVideo())->take(4)->values();
+            $combinedGalleries = collect();
+            $maxItems = max($photoGalleries->count(), $videoGalleries->count());
+            for ($i = 0; $i < $maxItems; $i++) {
+                if (isset($videoGalleries[$i])) {
+                    $combinedGalleries->push($videoGalleries[$i]);
+                }
+                if (isset($photoGalleries[$i])) {
+                    $combinedGalleries->push($photoGalleries[$i]);
+                }
+            }
+
+            $publicGalleries = $combinedGalleries->take(8)->map(function (Gallery $gallery): array {
+                return [
+                    'id' => (string) $gallery->id,
+                    'title' => $gallery->title,
+                    'category' => $gallery->category,
+                    'description' => $gallery->description,
+                    'mediaType' => $gallery->isVideo() ? 'video' : 'photo',
+                    'isVideo' => $gallery->isVideo(),
+                    'thumbnailUrl' => $gallery->thumbnailUrl(),
+                    'youtubeUrl' => $gallery->youtube_url,
+                    'youtubeEmbedUrl' => $gallery->youtubeEmbedUrl(),
+                ];
+            })->values()->all();
+
             return [
                 'publicPrograms' => $publicPrograms,
                 'legalDocuments' => $legalDocuments,
+                'publicGalleries' => $publicGalleries,
             ];
         });
     }
@@ -204,7 +233,7 @@ class PublicHomeCache
                 'key' => 'pendidikan',
                 'label' => 'Pendidikan',
                 'desc' => 'Mendampingi guru, murid, dan sekolah di wilayah yang membutuhkan.',
-                'fallbackImg' => asset('assets/program-pendidikan.png'),
+                'fallbackImg' => asset('assets/kegiatan-pendidikan-guru.jpg'),
             ];
         }
 
@@ -213,7 +242,7 @@ class PublicHomeCache
                 'key' => 'lingkungan',
                 'label' => 'Lingkungan',
                 'desc' => 'Membuka akses air bersih untuk wilayah rawan kekeringan.',
-                'fallbackImg' => asset('assets/program-kesehatan.png'),
+                'fallbackImg' => asset('assets/program-air-bersih.jpg'),
             ];
         }
 
@@ -221,7 +250,7 @@ class PublicHomeCache
             'key' => 'sosial',
             'label' => 'Sosial & Kemanusiaan',
             'desc' => 'Takjil, dapur umum, dan bantuan tanggap bencana.',
-            'fallbackImg' => asset('assets/program-sosial.jpeg'),
+            'fallbackImg' => asset('assets/kegiatan-takjil-1.jpg'),
         ];
     }
 

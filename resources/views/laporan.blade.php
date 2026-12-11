@@ -163,7 +163,7 @@
                                                 <span class="text-[#1B1B1B]">10%</span>
                                             </div>
                                             <div class="w-full bg-gray-100 h-2 rounded-full">
-                                                <div class="bg-amber-500 h-full rounded-full" style="width: 10%"></div>
+                                                <div class="bg-[#D62828] h-full rounded-full" style="width: 10%"></div>
                                             </div>
                                         </div>
                                     </div>
@@ -211,6 +211,41 @@
                                         </div>
                                     </div>
                                 </div>
+                            </div>
+                        </div>
+
+                        <!-- Status Legalitas Yayasan (Non-Pemerintah) -->
+                        <div class="bg-white rounded-[32px] p-8 md:p-12 shadow-sm border border-gray-100 mb-12">
+                            <div class="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-8">
+                                <div>
+                                    <span class="inline-block px-3.5 py-1 rounded-full bg-[#FFF1F1] text-[#D62828] text-[11px] font-extrabold uppercase tracking-wider mb-3">
+                                        Kelembagaan Non-Pemerintah
+                                    </span>
+                                    <h2 class="text-2xl font-extrabold text-[#1B1B1B]" style="font-family: 'Plus Jakarta Sans', sans-serif;">Status Legalitas Yayasan Bakti Merah Putih</h2>
+                                    <p class="text-sm text-gray-500 mt-2 max-w-2xl">Berkas legalitas resmi sedang dipersiapkan untuk diunggah melalui panel pengelola. Kami tidak menampilkan nomor dokumen sebelum berkas terverifikasi tersedia.</p>
+                                </div>
+                            </div>
+                            <div class="grid md:grid-cols-2 lg:grid-cols-4 gap-4">
+                                @forelse($legalDocuments ?? [] as $doc)
+                                    <div class="rounded-2xl border border-gray-200 bg-[#FBFAF7] p-5 flex flex-col justify-between">
+                                        <div>
+                                            <span class="inline-block px-2.5 py-1 rounded-full bg-[#FFF1F1] text-[#D62828] text-[10px] font-extrabold uppercase tracking-wider">{{ $doc->document_type }}</span>
+                                            <h3 class="mt-3 font-extrabold text-[#12355B] text-base">{{ $doc->title }}</h3>
+                                            <p class="mt-2 text-xs text-gray-500 leading-relaxed">{{ $doc->description }}</p>
+                                        </div>
+                                        <div class="mt-4 pt-3 border-t border-gray-200 text-xs font-bold text-[#D62828]">
+                                            @if($doc->fileUrl())
+                                                <a href="{{ $doc->fileUrl() }}" target="_blank" rel="noopener" class="hover:underline">Lihat Berkas Resmi →</a>
+                                            @elseif($doc->document_number)
+                                                No. {{ $doc->document_number }}
+                                            @else
+                                                Berkas resmi menyusul
+                                            @endif
+                                        </div>
+                                    </div>
+                                @empty
+                                    <div class="col-span-full text-sm text-gray-500">Ringkasan dokumen legalitas sedang diperbarui oleh pengelola.</div>
+                                @endforelse
                             </div>
                         </div>
 
@@ -311,7 +346,7 @@
                                 <ul class="space-y-4">
                                     <li class="flex items-start gap-3 text-white/55 text-[13px]">
                                         <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-map-pin w-4 h-4 shrink-0 mt-0.5 text-white/30"><path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0"></path><circle cx="12" cy="10" r="3"></circle></svg>
-                                        <a href="https://maps.app.goo.gl/UVL5JZcLoiSfMHMb6" target="_blank" class="hover:text-white transition-colors">Jl. Sudirman No. 45, Kel. Karet Semanggi, Jakarta Pusat 10220</a>
+                                        <a href="https://maps.app.goo.gl/bVA5qdGNFRjgWd2d9" target="_blank" rel="noopener" class="hover:text-white transition-colors">Jl. RS. Fatmawati Raya No.28 AA 1, RT.1/RW.5, Cipete Sel., Kec. Cilandak, Kota Jakarta Selatan, Daerah Khusus Ibukota Jakarta 12420</a>
                                     </li>
                                     <li class="flex items-center gap-3 text-white/55 text-[13px]">
                                         <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-phone w-4 h-4 text-white/30"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"></path></svg>

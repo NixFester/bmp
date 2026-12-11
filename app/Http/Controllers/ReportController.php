@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Campaign;
 use App\Models\Donation;
+use App\Models\LegalDocument;
 use App\Models\Pengeluaran;
 use App\Models\Volunteer;
 use Illuminate\Http\Request;
@@ -95,6 +96,8 @@ class ReportController extends Controller
                 ->count();
         }
 
+        $legalDocuments = LegalDocument::published()->ordered()->get();
+
         return view('laporan', compact(
             'year',
             'globalDonations',
@@ -103,7 +106,8 @@ class ReportController extends Controller
             'globalCampaigns',
             'userDonations',
             'userNominal',
-            'userVolunteered'
+            'userVolunteered',
+            'legalDocuments'
         ));
     }
 }

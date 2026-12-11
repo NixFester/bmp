@@ -139,13 +139,13 @@
                                 <!-- Progress Item -->
                                 <div>
                                     <div class="flex justify-between text-[11px] font-bold mb-1.5">
-                                        <span class="flex items-center gap-1.5 text-amber-500">
-                                            <div class="w-2 h-2 rounded-full bg-amber-500"></div> Pangan (10%)
+                                        <span class="flex items-center gap-1.5 text-[#D62828]">
+                                            <div class="w-2 h-2 rounded-full bg-[#D62828]"></div> Pangan (10%)
                                         </span>
                                         <span class="text-gray-500">Rp 3.1 Miliar</span>
                                     </div>
                                     <div class="h-2 rounded-full bg-gray-100 overflow-hidden">
-                                        <div class="h-full rounded-full bg-amber-500" style="width: 10%;"></div>
+                                        <div class="h-full rounded-full bg-[#D62828]" style="width: 10%;"></div>
                                     </div>
                                 </div>
 

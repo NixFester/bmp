@@ -342,74 +342,124 @@ class AdminController extends Controller
                     ->orWhere('description', 'like', '%'.$search.'%');
             });
         }
-        $galleries = $query->orderBy('created_at', 'desc')->paginate(20)->withQueryString();
+        $galleries = $query->orderByDesc('created_at')->orderByDesc('id')->paginate(20)->withQueryString();
 
         return view('admin_galeri', compact('galleries'));
     }
 
-    public function storeGaleri(Request $request)
+    public function storeGaleri(Request $request): RedirectResponse
     {
-        $request->validate([
-            'image' => 'required|image|mimes:jpeg,png,jpg,webp|max:2048',
-            'title' => 'required|string|max:255',
-            'category' => 'required|string|max:255',
-            'description' => 'nullable|string',
-        ]);
+        $mediaType = (string) $request->input('media_type', 'photo');
 
-        $imageName = time().'.'.$request->image->extension();
-        $request->image->move(public_path('images/gallery'), $imageName);
+        $rules = [
+            'media_type' => ['required', 'in:photo,video'],
+            'title' => ['required', 'string', 'max:255'],
+            'category' => ['required', 'string', 'max:255'],
+            'description' => ['nullable', 'string'],
+        ];
+
+        if ($mediaType === 'video') {
+            $rules['youtube_url'] = [
+                'required',
+                'url',
+                'max:500',
+                function (string $attribute, mixed $value, \Closure $fail): void {
+                    if (! Gallery::extractYoutubeId(is_string($value) ? $value : null)) {
+                        $fail('URL YouTube tidak valid. Gunakan tautan youtube.com/watch?v=..., youtu.be/..., atau youtube.com/shorts/...');
+                    }
+                },
+            ];
+            $rules['image'] = ['nullable', 'image', 'mimes:jpeg,png,jpg,webp', 'max:2048'];
+        } else {
+            $rules['youtube_url'] = ['nullable', 'url', 'max:500'];
+            $rules['image'] = ['required', 'image', 'mimes:jpeg,png,jpg,webp', 'max:2048'];
+        }
+
+        $validated = $request->validate($rules);
+
+        $imagePath = null;
+        if ($request->hasFile('image')) {
+            $imageName = time().'_'.Str::random(6).'.'.$request->image->extension();
+            $request->image->move(public_path('images/gallery'), $imageName);
+            $imagePath = '/images/gallery/'.$imageName;
+        } elseif ($mediaType === 'video') {
+            $videoId = Gallery::extractYoutubeId($validated['youtube_url']);
+            $imagePath = $videoId ? 'https://i.ytimg.com/vi/'.$videoId.'/hqdefault.jpg' : null;
+        }
 
         Gallery::create([
-            'image' => '/images/gallery/'.$imageName,
-            'title' => $request->title,
-            'category' => $request->category,
-            'description' => $request->description,
+            'image' => $imagePath,
+            'title' => $validated['title'],
+            'category' => $validated['category'],
+            'description' => $validated['description'] ?? null,
+            'media_type' => $mediaType,
+            'youtube_url' => $mediaType === 'video' ? $validated['youtube_url'] : null,
         ]);
 
         return redirect()->back()->with('success', 'Galeri berhasil ditambahkan!');
     }
 
-    public function updateGaleri(Request $request, $id)
+    public function updateGaleri(Request $request, $id): RedirectResponse
     {
         $gallery = Gallery::findOrFail($id);
+        $mediaType = (string) $request->input('media_type', $gallery->media_type ?: 'photo');
 
-        $request->validate([
-            'image' => 'nullable|image|mimes:jpeg,png,jpg,webp|max:2048',
-            'title' => 'required|string|max:255',
-            'category' => 'required|string|max:255',
-            'description' => 'nullable|string',
-        ]);
+        $rules = [
+            'media_type' => ['required', 'in:photo,video'],
+            'title' => ['required', 'string', 'max:255'],
+            'category' => ['required', 'string', 'max:255'],
+            'description' => ['nullable', 'string'],
+            'image' => ['nullable', 'image', 'mimes:jpeg,png,jpg,webp', 'max:2048'],
+        ];
 
+        if ($mediaType === 'video') {
+            $rules['youtube_url'] = [
+                'required',
+                'url',
+                'max:500',
+                function (string $attribute, mixed $value, \Closure $fail): void {
+                    if (! Gallery::extractYoutubeId(is_string($value) ? $value : null)) {
+                        $fail('URL YouTube tidak valid. Gunakan tautan youtube.com/watch?v=..., youtu.be/..., atau youtube.com/shorts/...');
+                    }
+                },
+            ];
+        } else {
+            $rules['youtube_url'] = ['nullable', 'url', 'max:500'];
+        }
+
+        $validated = $request->validate($rules);
+
+        $imagePath = $gallery->image;
         if ($request->hasFile('image')) {
-            $imageName = time().'.'.$request->image->extension();
+            $imageName = time().'_'.Str::random(6).'.'.$request->image->extension();
             $request->image->move(public_path('images/gallery'), $imageName);
 
-            // Delete old image if exists
-            if (file_exists(public_path($gallery->image))) {
+            if ($gallery->image && Str::startsWith($gallery->image, '/images/gallery/') && file_exists(public_path($gallery->image))) {
                 @unlink(public_path($gallery->image));
             }
 
-            $gallery->update([
-                'image' => '/images/gallery/'.$imageName,
-                'title' => $request->title,
-                'category' => $request->category,
-                'description' => $request->description,
-            ]);
-        } else {
-            $gallery->update([
-                'title' => $request->title,
-                'category' => $request->category,
-                'description' => $request->description,
-            ]);
+            $imagePath = '/images/gallery/'.$imageName;
+        } elseif ($mediaType === 'video' && (empty($imagePath) || Str::startsWith((string) $imagePath, 'https://i.ytimg.com/'))) {
+            $videoId = Gallery::extractYoutubeId($validated['youtube_url']);
+            $imagePath = $videoId ? 'https://i.ytimg.com/vi/'.$videoId.'/hqdefault.jpg' : $imagePath;
         }
+
+        $gallery->update([
+            'image' => $imagePath,
+            'title' => $validated['title'],
+            'category' => $validated['category'],
+            'description' => $validated['description'] ?? null,
+            'media_type' => $mediaType,
+            'youtube_url' => $mediaType === 'video' ? $validated['youtube_url'] : null,
+        ]);
 
         return redirect()->back()->with('success', 'Galeri berhasil diperbarui!');
     }
 
-    public function destroyGaleri($id)
+    public function destroyGaleri($id): RedirectResponse
     {
         $gallery = Gallery::findOrFail($id);
-        if (file_exists(public_path($gallery->image))) {
+        if ($gallery->image && Str::startsWith($gallery->image, '/images/gallery/') && file_exists(public_path($gallery->image))) {
             @unlink(public_path($gallery->image));
         }
         $gallery->delete();

@@ -16,6 +16,7 @@ use App\Http\Controllers\NewsletterSubscriberController;
 use App\Http\Controllers\ReportController;
 use App\Http\Controllers\VolunteerController;
 use App\Models\Campaign;
+use App\Models\Gallery;
 use App\Models\Volunteer;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Support\Facades\Route;
@@ -173,7 +174,7 @@ Route::get('/berita/relawan-banjir', function () {
 })->name('berita.relawan-banjir');
 
 Route::get('/galeri', function () {
-    $galleries = Gallery::orderBy('created_at', 'desc')->paginate(12);
+    $galleries = Gallery::orderByDesc('created_at')->orderByDesc('id')->paginate(12);
 
     return view('galeri', compact('galleries'));
 })->name('galeri');

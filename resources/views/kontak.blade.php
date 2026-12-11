@@ -145,28 +145,29 @@
                                 
                                 <!-- Phone Card -->
                                 <div class="bg-white p-8 rounded-3xl shadow-lg shadow-black/5 border border-gray-100 flex items-start gap-6 hover:-translate-y-1 transition-transform">
-                                    <div class="w-14 h-14 shrink-0 rounded-full bg-blue-50 flex items-center justify-center">
-                                        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-phone w-6 h-6 text-blue-600"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"></path></svg>
+                                    <div class="w-14 h-14 shrink-0 rounded-full bg-red-50 flex items-center justify-center">
+                                        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-phone w-6 h-6 text-[#D62828]"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"></path></svg>
                                     </div>
                                     <div>
-                                        <h3 class="text-lg font-bold text-[#1B1B1B] mb-2" style="font-family: 'Plus Jakarta Sans', sans-serif;">Nomor Telepon</h3>
-                                        <div class="space-y-1">
-                                            <p class="text-gray-500 font-medium">0856-104-2026 (WhatsApp/Telepon)</p>
-                                            <p class="text-gray-500 font-medium">+62 811 1234 5678 (WhatsApp)</p>
+                                        <h3 class="text-lg font-bold text-[#1B1B1B] mb-2" style="font-family: 'Plus Jakarta Sans', sans-serif;">WhatsApp &amp; Telepon Resmi</h3>
+                                        <div class="space-y-1.5 text-sm">
+                                            <p class="text-gray-600 font-semibold"><a href="https://wa.me/628561042026" target="_blank" rel="noopener" class="hover:text-[#D62828] transition-colors">0856-104-2026</a> <span class="text-xs font-normal text-gray-400">(Sekretariat &amp; Kolaborasi)</span></p>
+                                            <p class="text-gray-600 font-semibold"><a href="https://wa.me/6285718041993" target="_blank" rel="noopener" class="hover:text-[#D62828] transition-colors">0857-1804-1993</a> <span class="text-xs font-normal text-gray-400">(Layanan Admin BMP)</span></p>
+                                            <p class="text-xs text-gray-400 pt-1">Senin – Sabtu : 09.00 – 20.00 WIB</p>
                                         </div>
                                     </div>
                                 </div>
                                 
                                 <!-- Email Card -->
                                 <div class="bg-white p-8 rounded-3xl shadow-lg shadow-black/5 border border-gray-100 flex items-start gap-6 hover:-translate-y-1 transition-transform">
-                                    <div class="w-14 h-14 shrink-0 rounded-full bg-teal-50 flex items-center justify-center">
-                                        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-mail w-6 h-6 text-teal-600"><rect width="20" height="16" x="2" y="4" rx="2"></rect><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"></path></svg>
+                                    <div class="w-14 h-14 shrink-0 rounded-full bg-blue-50 flex items-center justify-center">
+                                        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-mail w-6 h-6 text-[#12355B]"><rect width="20" height="16" x="2" y="4" rx="2"></rect><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"></path></svg>
                                     </div>
                                     <div>
-                                        <h3 class="text-lg font-bold text-[#1B1B1B] mb-2" style="font-family: 'Plus Jakarta Sans', sans-serif;">Alamat Email</h3>
+                                        <h3 class="text-lg font-bold text-[#1B1B1B] mb-2" style="font-family: 'Plus Jakarta Sans', sans-serif;">Email Resmi &amp; Proposal</h3>
                                         <div class="space-y-1">
-                                            <p class="text-gray-500 font-medium">adminbaktimerahputih@gmail.com</p>
-                                            <p class="text-gray-500 font-medium">partnership@baktimerahputih.org</p>
+                                            <p class="text-gray-600 font-semibold break-all"><a href="mailto:adminbaktimerahputih@gmail.com" class="hover:text-[#D62828] transition-colors">adminbaktimerahputih@gmail.com</a></p>
+                                            <p class="text-xs text-gray-400">Untuk pertanyaan umum, konfirmasi donasi, serta pengajuan proposal kolaborasi &amp; CSR.</p>
                                         </div>
                                     </div>
                                 </div>
@@ -228,6 +229,91 @@
                                             Kirim Pesan <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-send w-4 h-4"><path d="m22 2-7 20-4-9-9-4Z"></path><path d="M22 2 11 13"></path></svg>
                                         </button>
                                     </form>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Panduan Kolaborasi & Persyaratan -->
+                        <div class="mt-12 bg-white rounded-3xl p-8 md:p-10 shadow-xl shadow-black/5 border border-gray-100">
+                            <div class="grid lg:grid-cols-2 gap-10 items-start">
+                                <div>
+                                    <span class="inline-block px-3.5 py-1 rounded-full bg-red-50 text-[#D62828] text-[11px] font-extrabold uppercase tracking-wider mb-3">
+                                        Panduan Kemitraan
+                                    </span>
+                                    <h2 class="text-2xl md:text-3xl font-extrabold text-[#12355B] mb-4" style="font-family: 'Plus Jakarta Sans', sans-serif;">
+                                        Kolaborasi Hubungi Kemana?
+                                    </h2>
+                                    <p class="text-gray-600 text-sm leading-relaxed mb-6">
+                                        Yayasan Bakti Merah Putih (Non-Pemerintah) membuka ruang kolaborasi bagi perusahaan (CSR), komunitas, universitas, maupun mitra logistik dan media untuk memperluas manfaat program sosial di lapangan.
+                                    </p>
+
+                                    <div class="space-y-4">
+                                        <div class="p-4 rounded-2xl bg-[#FFF1F1] border border-[#D62828]/20">
+                                            <p class="text-xs font-extrabold uppercase tracking-wider text-[#D62828]">1. Saluran Cepat WhatsApp Tim Kolaborasi</p>
+                                            <p class="text-sm font-bold text-[#12355B] mt-1">0856-104-2026 / 0857-1804-1993</p>
+                                            <p class="text-xs text-gray-600 mt-1">Konsultasi awal konsep kegiatan, ketersediaan lokasi binaan, dan jadwal tim lapangan.</p>
+                                            <a href="https://wa.me/628561042026?text=Halo%20Tim%20Kolaborasi%20Yayasan%20Bakti%20Merah%20Putih%2C%20kami%20ingin%20berkolaborasi." target="_blank" rel="noopener" class="mt-2.5 inline-flex items-center gap-1.5 text-xs font-extrabold text-[#D62828] hover:underline">
+                                                Hubungi via WhatsApp →
+                                            </a>
+                                        </div>
+
+                                        <div class="p-4 rounded-2xl bg-[#FBFAF7] border border-gray-200">
+                                            <p class="text-xs font-extrabold uppercase tracking-wider text-[#12355B]">2. Pengiriman Proposal Resmi via Email</p>
+                                            <p class="text-sm font-bold text-[#12355B] mt-1">adminbaktimerahputih@gmail.com</p>
+                                            <p class="text-xs text-gray-600 mt-1">Format subjek: <strong>[KOLABORASI] Nama Instansi — Nama Program</strong> (lampirkan PDF proposal &amp; profil mitra).</p>
+                                        </div>
+
+                                        <div class="p-4 rounded-2xl bg-[#FBFAF7] border border-gray-200">
+                                            <p class="text-xs font-extrabold uppercase tracking-wider text-[#12355B]">3. Audiensi di Sekretariat</p>
+                                            <p class="text-xs text-gray-600 mt-1">Gedung Al Barkat, Jl. RS. Fatmawati Raya No.28 AA 1, Cipete Selatan, Jakarta Selatan (Senin–Sabtu, 09.00–20.00 WIB dengan perjanjian).</p>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div>
+                                    <span class="inline-block px-3.5 py-1 rounded-full bg-[#12355B]/10 text-[#12355B] text-[11px] font-extrabold uppercase tracking-wider mb-3">
+                                        Persyaratan Kolaborasi
+                                    </span>
+                                    <h3 class="text-2xl font-extrabold text-[#12355B] mb-5" style="font-family: 'Plus Jakarta Sans', sans-serif;">
+                                        Ketentuan Pengajuan Mitra
+                                    </h3>
+                                    <ol class="space-y-4">
+                                        <li class="flex items-start gap-3">
+                                            <span class="w-6 h-6 rounded-full bg-[#D62828] text-white text-xs font-extrabold flex items-center justify-center shrink-0 mt-0.5">1</span>
+                                            <div class="text-sm text-gray-600">
+                                                <strong class="text-[#12355B] block">Identitas &amp; Profil Resmi Mitra</strong>
+                                                Profil perusahaan, komunitas, atau institusi beserta nama dan nomor kontak Penanggung Jawab (PIC).
+                                            </div>
+                                        </li>
+                                        <li class="flex items-start gap-3">
+                                            <span class="w-6 h-6 rounded-full bg-[#D62828] text-white text-xs font-extrabold flex items-center justify-center shrink-0 mt-0.5">2</span>
+                                            <div class="text-sm text-gray-600">
+                                                <strong class="text-[#12355B] block">Proposal / Kerangka Acuan Kegiatan (TOR)</strong>
+                                                Memuat tujuan kegiatan, bentuk dukungan (dana, logistik, layanan medis, atau relawan), target penerima manfaat, dan jadwal pelaksanaan.
+                                            </div>
+                                        </li>
+                                        <li class="flex items-start gap-3">
+                                            <span class="w-6 h-6 rounded-full bg-[#D62828] text-white text-xs font-extrabold flex items-center justify-center shrink-0 mt-0.5">3</span>
+                                            <div class="text-sm text-gray-600">
+                                                <strong class="text-[#12355B] block">Murni Sosial, Non-Pemerintah &amp; Non-Politik</strong>
+                                                Kolaborasi berorientasi pada manfaat kemanusiaan, bebas kampanye politik praktis, dan tidak bersifat komersial sepihak.
+                                            </div>
+                                        </li>
+                                        <li class="flex items-start gap-3">
+                                            <span class="w-6 h-6 rounded-full bg-[#D62828] text-white text-xs font-extrabold flex items-center justify-center shrink-0 mt-0.5">4</span>
+                                            <div class="text-sm text-gray-600">
+                                                <strong class="text-[#12355B] block">Dokumentasi &amp; Pelaporan Transparan</strong>
+                                                Kesepakatan publikasi dokumentasi lapangan serta laporan pertanggungjawaban bersama (atau MoU untuk program CSR).
+                                            </div>
+                                        </li>
+                                        <li class="flex items-start gap-3">
+                                            <span class="w-6 h-6 rounded-full bg-[#D62828] text-white text-xs font-extrabold flex items-center justify-center shrink-0 mt-0.5">5</span>
+                                            <div class="text-sm text-gray-600">
+                                                <strong class="text-[#12355B] block">Waktu Pengajuan Minimal 14 Hari Kerja</strong>
+                                                Pengajuan dikirim paling lambat 14 hari kerja sebelum acara berlangsung (kecuali aksi tanggap darurat bencana).
+                                            </div>
+                                        </li>
+                                    </ol>
                                 </div>
                             </div>
                         </div>

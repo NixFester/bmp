@@ -106,8 +106,8 @@
                                     </div>
                                 </div>
                                 <div class="bg-white rounded-[16px] p-3 shadow-[0_2px_12px_-4px_rgba(0,0,0,0.08)] flex items-center gap-3">
-                                    <div class="w-10 h-10 rounded-xl bg-amber-50 flex items-center justify-center shrink-0">
-                                        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-flame w-5 h-5 text-amber-500"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"></path></svg>
+                                    <div class="w-10 h-10 rounded-xl bg-[#FFF1F1] flex items-center justify-center shrink-0">
+                                        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-flame w-5 h-5 text-[#D62828]"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"></path></svg>
                                     </div>
                                     <div>
                                         <p class="text-[10px] text-gray-500 font-semibold mb-0.5">Pemadam</p>
@@ -148,7 +148,7 @@
                                     $target = $campaign->nominal;
                                     $persentase = $target > 0 ? min(100, round(($terkumpul / $target) * 100)) : 0;
                                     $isUrgent = stripos($campaign->label, 'Darurat') !== false;
-                                    $bgColor = $isUrgent ? 'rose-600' : 'amber-500';
+                                    $bgColor = $isUrgent ? 'rose-600' : 'red-600';
                                 @endphp
                                 <div class="bg-white rounded-[16px] overflow-hidden shadow-[0_2px_12px_-4px_rgba(0,0,0,0.08)] mb-4 cursor-pointer hover:scale-[1.02] transition-transform" onclick="window.location.href='/program/{{ $campaign->slug }}'">
                                     <div class="h-[130px] bg-gray-100 relative">

@@ -121,7 +121,7 @@
                             <div class="bg-white rounded-3xl overflow-hidden shadow-sm hover:shadow-xl transition-shadow border border-gray-100 flex flex-col group">
                                 <div class="h-56 overflow-hidden relative">
                                     <div class="absolute inset-0 bg-[#0D2137]/20 z-10"></div>
-                                    <img src="/images/program-guru.webp" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" alt="Bakti Guru">
+                                    <img src="{{ asset('assets/kegiatan-pendidikan-guru.jpg') }}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" alt="Bakti Guru">
                                     <span class="absolute top-4 left-4 z-20 bg-blue-600 text-white text-[11px] font-extrabold px-3 py-1.5 rounded-full uppercase tracking-wider">Pendidikan</span>
                                 </div>
                                 <div class="p-8 flex-1 flex flex-col">
@@ -135,7 +135,7 @@
                             <div class="bg-white rounded-3xl overflow-hidden shadow-sm hover:shadow-xl transition-shadow border border-gray-100 flex flex-col group">
                                 <div class="h-56 overflow-hidden relative">
                                     <div class="absolute inset-0 bg-[#0D2137]/20 z-10"></div>
-                                    <img src="/images/program-kesehatan.webp" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" alt="Bakti Kesehatan">
+                                    <img src="{{ asset('assets/program-kesehatan.png') }}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" alt="Bakti Kesehatan">
                                     <span class="absolute top-4 left-4 z-20 bg-rose-600 text-white text-[11px] font-extrabold px-3 py-1.5 rounded-full uppercase tracking-wider">Kesehatan</span>
                                 </div>
                                 <div class="p-8 flex-1 flex flex-col">
@@ -149,8 +149,8 @@
                             <div class="bg-white rounded-3xl overflow-hidden shadow-sm hover:shadow-xl transition-shadow border border-gray-100 flex flex-col group">
                                 <div class="h-56 overflow-hidden relative">
                                     <div class="absolute inset-0 bg-[#0D2137]/20 z-10"></div>
-                                    <img src="/images/donasi-bencana.webp" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" alt="Bakti Bencana">
-                                    <span class="absolute top-4 left-4 z-20 bg-amber-600 text-white text-[11px] font-extrabold px-3 py-1.5 rounded-full uppercase tracking-wider">Sosial & Kemanusiaan</span>
+                                    <img src="{{ asset('assets/kegiatan-sosial-lapangan.jpg') }}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" alt="Bakti Bencana">
+                                    <span class="absolute top-4 left-4 z-20 bg-[#D62828] text-white text-[11px] font-extrabold px-3 py-1.5 rounded-full uppercase tracking-wider">Sosial &amp; Kemanusiaan</span>
                                 </div>
                                 <div class="p-8 flex-1 flex flex-col">
                                     <h3 class="text-2xl font-extrabold text-[#1B1B1B] mb-3" style="font-family: 'Plus Jakarta Sans', sans-serif;">Tanggap Darurat Bencana</h3>
@@ -163,7 +163,7 @@
                             <div class="bg-white rounded-3xl overflow-hidden shadow-sm hover:shadow-xl transition-shadow border border-gray-100 flex flex-col group">
                                 <div class="h-56 overflow-hidden relative">
                                     <div class="absolute inset-0 bg-[#0D2137]/20 z-10"></div>
-                                    <img src="/images/donasi-pangan.webp" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" alt="Bakti Pangan">
+                                    <img src="{{ asset('assets/kegiatan-takjil-1.jpg') }}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" alt="Bakti Pangan">
                                     <span class="absolute top-4 left-4 z-20 bg-emerald-600 text-white text-[11px] font-extrabold px-3 py-1.5 rounded-full uppercase tracking-wider">Sosial & Kemanusiaan</span>
                                 </div>
                                 <div class="p-8 flex-1 flex flex-col">
@@ -177,7 +177,7 @@
                             <div class="bg-white rounded-3xl overflow-hidden shadow-sm hover:shadow-xl transition-shadow border border-gray-100 flex flex-col group">
                                 <div class="h-56 overflow-hidden relative">
                                     <div class="absolute inset-0 bg-[#0D2137]/20 z-10"></div>
-                                    <img src="/images/program-lingkungan.webp" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" alt="Bakti Lingkungan">
+                                    <img src="{{ asset('assets/program-air-bersih.jpg') }}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" alt="Bakti Lingkungan">
                                     <span class="absolute top-4 left-4 z-20 bg-teal-600 text-white text-[11px] font-extrabold px-3 py-1.5 rounded-full uppercase tracking-wider">Lingkungan</span>
                                 </div>
                                 <div class="p-8 flex-1 flex flex-col">
@@ -191,7 +191,7 @@
                             <div class="bg-white rounded-3xl overflow-hidden shadow-sm hover:shadow-xl transition-shadow border border-gray-100 flex flex-col group">
                                 <div class="h-56 overflow-hidden relative">
                                     <div class="absolute inset-0 bg-[#0D2137]/20 z-10"></div>
-                                    <img src="/images/program-beasiswa.webp" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" alt="Bakti Pendidikan">
+                                    <img src="{{ asset('assets/program-pendidikan.png') }}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" alt="Bakti Pendidikan">
                                     <span class="absolute top-4 left-4 z-20 bg-indigo-600 text-white text-[11px] font-extrabold px-3 py-1.5 rounded-full uppercase tracking-wider">Pendidikan</span>
                                 </div>
                                 <div class="p-8 flex-1 flex flex-col">

@@ -3,7 +3,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Bakti Merah Putih — Gerakan Sosial Terverifikasi</title>
+    <title>Yayasan Bakti Merah Putih — Gerakan Sosial Non-Pemerintah Terverifikasi</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
@@ -34,6 +34,15 @@
         }
         .no-scrollbar::-webkit-scrollbar { display: none; }
         .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+        dialog.bmp-dialog:modal {
+            overscroll-behavior: contain;
+        }
+        dialog.bmp-dialog::backdrop {
+            background-color: rgba(16, 42, 71, 0.78);
+            backdrop-filter: blur(4px);
+            overflow: hidden;
+            overscroll-behavior: contain;
+        }
     </style>
 </head>
 <body class="min-h-screen bg-[#FAF7F0] text-[#173047] antialiased selection:bg-[#D62828] selection:text-white">
@@ -49,11 +58,14 @@
                         src="{{ asset('assets/logo-bmp-white.png') }}"
                     />
                 </a>
-                <div class="hidden items-center gap-7 lg:flex">
-                    <nav id="public-header-nav" class="flex items-center gap-7 text-xs font-bold text-white/90">
+                <div class="hidden items-center gap-6 lg:flex">
+                    <nav id="public-header-nav" class="flex items-center gap-6 text-xs font-bold text-white/90">
                         <a class="transition hover:text-[#D62828]" href="#tentang">Tentang Kami</a>
-                        <a class="transition hover:text-[#D62828]" href="#program">Program Donasi</a>
-                        <a class="transition hover:text-[#D62828]" href="#transparansi">Dampak Transparan</a>
+                        <a class="transition hover:text-[#D62828]" href="#struktur">Struktur</a>
+                        <a class="transition hover:text-[#D62828]" href="#program">Program</a>
+                        <a class="transition hover:text-[#D62828]" href="#galeri">Galeri</a>
+                        <a class="transition hover:text-[#D62828]" href="#transparansi">Legalitas</a>
+                        <a class="transition hover:text-[#D62828]" href="#kontak">Kolaborasi</a>
                         @auth
                             <a class="transition hover:text-[#D62828]" href="{{ auth()->user()->is_admin ? route('admin') : route('dashboard') }}">
                                 {{ auth()->user()->is_admin ? 'Control Center Admin' : 'Dashboard Donatur' }}
@@ -91,15 +103,18 @@
             <!-- Mobile Dropdown Drawer -->
             <div id="public-mobile-menu" class="hidden border-t border-[#12355B]/10 bg-[#FBFAF7] px-6 py-6 shadow-xl lg:hidden">
                 <nav class="flex flex-col gap-1 text-sm font-bold text-[#12355B]">
-                    <a class="py-3 transition hover:text-[#D62828]" href="#tentang" onclick="closePublicMobileMenu()">Tentang Kami</a>
-                    <a class="py-3 transition hover:text-[#D62828]" href="#program" onclick="closePublicMobileMenu()">Program Donasi</a>
-                    <a class="py-3 transition hover:text-[#D62828]" href="#transparansi" onclick="closePublicMobileMenu()">Dampak &amp; Transparansi</a>
+                    <a class="py-2.5 transition hover:text-[#D62828]" href="#tentang" onclick="closePublicMobileMenu()">Tentang Kami</a>
+                    <a class="py-2.5 transition hover:text-[#D62828]" href="#struktur" onclick="closePublicMobileMenu()">Struktur Yayasan</a>
+                    <a class="py-2.5 transition hover:text-[#D62828]" href="#program" onclick="closePublicMobileMenu()">Program Donasi</a>
+                    <a class="py-2.5 transition hover:text-[#D62828]" href="#galeri" onclick="closePublicMobileMenu()">Galeri Foto &amp; Video</a>
+                    <a class="py-2.5 transition hover:text-[#D62828]" href="#transparansi" onclick="closePublicMobileMenu()">Legalitas &amp; Transparansi</a>
+                    <a class="py-2.5 transition hover:text-[#D62828]" href="#kontak" onclick="closePublicMobileMenu()">Kontak &amp; Kolaborasi</a>
                     @auth
-                        <a class="py-3 text-[#D62828]" href="{{ auth()->user()->is_admin ? route('admin') : route('dashboard') }}" onclick="closePublicMobileMenu()">
+                        <a class="py-2.5 text-[#D62828]" href="{{ auth()->user()->is_admin ? route('admin') : route('dashboard') }}" onclick="closePublicMobileMenu()">
                             {{ auth()->user()->is_admin ? 'Control Center Admin' : 'Dashboard Donatur' }}
                         </a>
                     @else
-                        <a class="py-3 text-[#D62828]" href="{{ route('login') }}" onclick="closePublicMobileMenu()">
+                        <a class="py-2.5 text-[#D62828]" href="{{ route('login') }}" onclick="closePublicMobileMenu()">
                             Portal Masuk / Daftar
                         </a>
                     @endauth
@@ -129,17 +144,17 @@
                 <div class="max-w-[800px]">
                     <div class="mb-6 inline-flex items-center gap-3 rounded-full border border-white/15 bg-white/10 px-4 py-2 text-[10px] font-extrabold uppercase tracking-[.2em] text-[#F4AAAA] backdrop-blur-md">
                         <span class="h-2 w-2 animate-pulse rounded-full bg-[#D62828]"></span>
-                        Yayasan Bakti Merah Putih · Humanitarian Editorial
+                        Yayasan Bakti Merah Putih · Non-Pemerintah &amp; Independen
                     </div>
                     <h1 class="font-display text-[2.65rem] font-extrabold leading-[1.06] tracking-[-.04em] sm:text-6xl lg:text-7xl">
                         Kebaikan nyata
                         <br class="hidden sm:inline" /> yang
-                        <span class="text-[#F4AAAA] underline decoration-[#D62828]/50 underline-offset-8">
+                        <span class="text-[#F4AAAA] underline decoration-[#D62828]/60 underline-offset-8">
                             langsung dirasakan
                         </span>
                     </h1>
                     <p class="mt-7 max-w-[640px] text-base leading-8 text-white/[0.85] sm:text-xl">
-                        Dari pendidikan, kesehatan gratis, aksi tanggap sosial, hingga air bersih.
+                        Yayasan sosial non-pemerintah dan independen untuk pendidikan, kesehatan gratis, aksi tanggap sosial, hingga air bersih.
                         Setiap bantuan didokumentasikan dan disalurkan tepat sasaran.
                     </p>
                     <div class="mt-10 flex flex-wrap items-center gap-4">
@@ -168,7 +183,7 @@
                     </div>
                     <div class="border-r border-white/20 px-3">
                         <p class="font-display text-2xl font-extrabold sm:text-3xl">100%</p>
-                        <p class="mt-1 text-[9px] font-semibold uppercase tracking-[0.14em] text-white/60 sm:text-[10px]">Swasta independen</p>
+                        <p class="mt-1 text-[9px] font-semibold uppercase tracking-[0.14em] text-white/60 sm:text-[10px]">Non-pemerintah</p>
                     </div>
                     <div class="border-r border-white/20 px-3">
                         <p class="font-display text-2xl font-extrabold sm:text-3xl">Real</p>
@@ -192,8 +207,8 @@
                     Penyaluran terarah tanpa komersialisasi.
                 </h2>
                 <p class="mt-5 text-sm leading-7 text-[#62758A] sm:text-base">
-                    Bakti Merah Putih menjadi jembatan langsung antara donatur yang peduli dan
-                    masyarakat yang membutuhkan fasilitas dasar kehidupan.
+                    Yayasan Bakti Merah Putih menjadi jembatan langsung antara donatur yang peduli dan
+                    masyarakat yang membutuhkan fasilitas dasar kehidupan, dikelola secara independen oleh masyarakat sipil.
                 </p>
             </div>
             <div class="lg:border-l lg:border-[#12355B]/15 lg:pl-12">
@@ -216,32 +231,121 @@
                             <path d="m9 12 2 2 4-4" />
                         </svg>
                         <h3 class="font-display text-base font-bold text-[#12355B]">Amanah &amp; Transparan</h3>
-                        <p class="mt-2 text-xs leading-6 text-[#62758A]">Donatur terbaru, progres dana, dan legalitas tersedia sebelum Anda berdonasi.</p>
+                        <p class="mt-2 text-xs leading-6 text-[#62758A]">Donatur terbaru, progres dana, dan legalitas tersedia secara terbuka sebelum Anda berdonasi.</p>
                     </article>
                 </div>
             </div>
         </section>
 
-        <!-- Prinsip Independensi Banner -->
+        <!-- Prinsip Independensi Banner (Tema Merah) -->
         <section class="relative z-10 mx-auto max-w-[1360px] px-4 pb-4 sm:px-8">
-            <div class="flex items-start gap-3 rounded-[1.4rem] border border-[#E4B759]/40 bg-[#FFF5DE] p-4 shadow-lg shadow-[#6A4A12]/[0.05] sm:items-center sm:p-5">
-                <div class="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-[#F0B64B] text-[#173047]">
+            <div class="flex items-start gap-3.5 rounded-[1.4rem] border border-[#D62828]/25 bg-[#FFF1F1] p-4 shadow-lg shadow-[#D62828]/[0.06] sm:items-center sm:p-5">
+                <div class="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-[#D62828] text-white">
                     <svg aria-hidden="true" fill="none" height="20" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" viewBox="0 0 24 24" width="20">
                         <path d="M12 3 5 6v5c0 5 3 8 7 10 4-2 7-5 7-10V6l-7-3Z" />
                         <path d="m9 12 2 2 4-4" />
                     </svg>
                 </div>
                 <div>
-                    <p class="text-[10px] font-extrabold uppercase tracking-[0.16em] text-[#8A5D0C]">Prinsip Independensi</p>
-                    <p class="mt-1 text-xs font-bold leading-5 text-[#533B15] sm:text-sm">
-                        100% Gerakan Sosial Murni Swasta — Independen, tidak berafiliasi dengan program pemerintah maupun koperasi mana pun.
+                    <p class="text-[10px] font-extrabold uppercase tracking-[0.16em] text-[#D62828]">Prinsip Independensi · Non-Pemerintah</p>
+                    <p class="mt-1 text-xs font-bold leading-5 text-[#5C1A1B] sm:text-sm">
+                        100% Yayasan Sosial Non-Pemerintah &amp; Independen — Murni swasta, tidak berafiliasi dengan program pemerintah maupun koperasi mana pun.
                     </p>
                 </div>
             </div>
         </section>
 
+        <!-- Struktur Yayasan -->
+        <section class="mx-auto max-w-[1360px] px-5 py-14 sm:px-8 lg:py-20" id="struktur">
+            <div class="flex flex-col justify-between gap-6 lg:flex-row lg:items-end">
+                <div>
+                    <p class="text-[11px] font-extrabold uppercase tracking-[.2em] text-[#D62828]">
+                        Tata Kelola Lembaga
+                    </p>
+                    <h2 class="mt-3 font-display text-3xl font-extrabold tracking-[-.035em] text-[#12355B] sm:text-4xl">
+                        Struktur Yayasan Bakti Merah Putih
+                    </h2>
+                    <p class="mt-3 max-w-2xl text-sm leading-7 text-[#62758A]">
+                        Berakar dari inisiatif sosial <strong>International Creatives Exchange (ICE)</strong> dan dijalankan sebagai yayasan non-pemerintah yang independen dengan pemisahan organ pembina, pengurus harian, dan pengawas.
+                    </p>
+                </div>
+                <a href="{{ route('tentang-kami') }}" class="inline-flex shrink-0 items-center gap-2 self-start rounded-full border border-[#D62828]/25 bg-white px-5 py-2.5 text-xs font-bold text-[#D62828] shadow-sm transition hover:bg-[#D62828] hover:text-white lg:self-auto">
+                    Profil Lengkap Yayasan →
+                </a>
+            </div>
+
+            <div class="mt-10 grid gap-5 md:grid-cols-2 lg:grid-cols-4">
+                <article class="relative overflow-hidden rounded-[1.6rem] border border-[#D62828]/20 bg-white p-6 shadow-sm transition hover:-translate-y-1 hover:shadow-lg">
+                    <span class="absolute inset-x-0 top-0 h-1 bg-[#D62828]"></span>
+                    <span class="inline-block rounded-full bg-[#FFF1F1] px-3 py-1 text-[10px] font-extrabold uppercase tracking-[0.14em] text-[#D62828]">
+                        Dewan Pembina
+                    </span>
+                    <h3 class="mt-4 font-display text-xl font-extrabold text-[#12355B]">Atta Ul Karim</h3>
+                    <p class="mt-1 text-xs font-bold text-[#D62828]">Ketua Pembina &amp; Pendiri</p>
+                    <p class="mt-3 text-xs leading-6 text-[#62758A]">
+                        Chairman International Creatives Exchange (ICE) sekaligus penggagas Yayasan Bakti Merah Putih. Mengarahkan visi kemanusiaan dan kemandirian lembaga.
+                    </p>
+                </article>
+
+                <article class="relative overflow-hidden rounded-[1.6rem] border border-[#12355B]/15 bg-white p-6 shadow-sm transition hover:-translate-y-1 hover:shadow-lg">
+                    <span class="absolute inset-x-0 top-0 h-1 bg-[#12355B]"></span>
+                    <span class="inline-block rounded-full bg-[#12355B]/10 px-3 py-1 text-[10px] font-extrabold uppercase tracking-[0.14em] text-[#12355B]">
+                        Pengurus Harian
+                    </span>
+                    <h3 class="mt-4 font-display text-xl font-extrabold text-[#12355B]">Rifai Akif</h3>
+                    <p class="mt-1 text-xs font-bold text-[#D62828]">Ketua Yayasan</p>
+                    <p class="mt-3 text-xs leading-6 text-[#62758A]">
+                        Memimpin operasional harian program sosial, koordinasi tim relawan di lapangan, serta menjalin kemitraan lintas komunitas di Indonesia.
+                    </p>
+                </article>
+
+                <article class="relative overflow-hidden rounded-[1.6rem] border border-[#12355B]/10 bg-white p-6 shadow-sm transition hover:-translate-y-1 hover:shadow-lg">
+                    <span class="absolute inset-x-0 top-0 h-1 bg-[#D62828]/70"></span>
+                    <span class="inline-block rounded-full bg-[#FFF1F1] px-3 py-1 text-[10px] font-extrabold uppercase tracking-[0.14em] text-[#D62828]">
+                        Administrasi &amp; Keuangan
+                    </span>
+                    <h3 class="mt-4 font-display text-xl font-extrabold text-[#12355B]">Sekretaris &amp; Bendahara</h3>
+                    <p class="mt-1 text-xs font-bold text-[#62758A]">Tata Kelola &amp; Akuntabilitas</p>
+                    <p class="mt-3 text-xs leading-6 text-[#62758A]">
+                        Mengelola administrasi kesekretariatan, perizinan legalitas non-pemerintah, verifikasi donasi, serta penyusunan laporan keuangan berkala.
+                    </p>
+                </article>
+
+                <article class="relative overflow-hidden rounded-[1.6rem] border border-[#12355B]/10 bg-white p-6 shadow-sm transition hover:-translate-y-1 hover:shadow-lg">
+                    <span class="absolute inset-x-0 top-0 h-1 bg-[#12355B]/70"></span>
+                    <span class="inline-block rounded-full bg-[#12355B]/10 px-3 py-1 text-[10px] font-extrabold uppercase tracking-[0.14em] text-[#12355B]">
+                        Dewan Pengawas
+                    </span>
+                    <h3 class="mt-4 font-display text-xl font-extrabold text-[#12355B]">Pengawas Independen</h3>
+                    <p class="mt-1 text-xs font-bold text-[#62758A]">Kepatuhan &amp; Audit Sosial</p>
+                    <p class="mt-3 text-xs leading-6 text-[#62758A]">
+                        Mengawasi kepatuhan pelaksanaan anggaran dasar yayasan, ketepatan sasaran penerima manfaat, serta independensi dari unsur politik maupun pemerintah.
+                    </p>
+                </article>
+            </div>
+
+            <div class="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                <div class="rounded-2xl border border-[#12355B]/10 bg-white/80 px-4 py-3.5 text-xs">
+                    <p class="font-extrabold text-[#12355B]">Divisi Pendidikan &amp; Guru</p>
+                    <p class="mt-1 text-[#62758A]">Dukungan guru honorer pelosok &amp; perlengkapan belajar.</p>
+                </div>
+                <div class="rounded-2xl border border-[#12355B]/10 bg-white/80 px-4 py-3.5 text-xs">
+                    <p class="font-extrabold text-[#12355B]">Divisi Kesehatan &amp; Terapi</p>
+                    <p class="mt-1 text-[#62758A]">Layanan terapi gratis bagi lansia &amp; pasien prasejahtera.</p>
+                </div>
+                <div class="rounded-2xl border border-[#12355B]/10 bg-white/80 px-4 py-3.5 text-xs">
+                    <p class="font-extrabold text-[#12355B]">Divisi Sosial &amp; Bencana</p>
+                    <p class="mt-1 text-[#62758A]">Dapur umum, berbagi takjil, dan tanggap darurat bencana.</p>
+                </div>
+                <div class="rounded-2xl border border-[#12355B]/10 bg-white/80 px-4 py-3.5 text-xs">
+                    <p class="font-extrabold text-[#12355B]">Divisi Air Bersih &amp; Kemitraan</p>
+                    <p class="mt-1 text-[#62758A]">Filter air minum layak &amp; kolaborasi CSR lintas komunitas.</p>
+                </div>
+            </div>
+        </section>
+
         <!-- Quote Section -->
-        <section class="mx-auto max-w-7xl px-5 py-12 sm:px-8 sm:py-16 lg:px-10">
+        <section class="mx-auto max-w-7xl px-5 pb-12 sm:px-8 sm:pb-16 lg:px-10">
             <div class="relative overflow-hidden rounded-[2rem] bg-[#F1E8DA] px-6 py-8 sm:px-10 sm:py-10">
                 <div class="absolute -right-10 -top-16 font-serif text-[14rem] leading-none text-[#C83432]/[0.07]">“</div>
                 <div class="relative max-w-3xl">
@@ -333,46 +437,152 @@
             </div>
         </section>
 
-        <!-- Legalitas & Transparansi -->
+        <!-- Galeri Foto & Video YouTube -->
+        <section class="mx-auto max-w-[1360px] px-5 pb-16 sm:px-8 sm:pb-24" id="galeri">
+            <div class="flex flex-col justify-between gap-6 lg:flex-row lg:items-end">
+                <div>
+                    <p class="text-[11px] font-extrabold uppercase tracking-[.2em] text-[#D62828]">
+                        Dokumentasi Nyata
+                    </p>
+                    <h2 class="mt-3 font-display text-3xl font-extrabold tracking-[-.035em] text-[#12355B] sm:text-4xl">
+                        Galeri Foto &amp; Video Kegiatan
+                    </h2>
+                    <p class="mt-3 max-w-2xl text-sm leading-7 text-[#62758A]">
+                        Potret lapangan dan tayangan resmi dari kanal YouTube <strong>@yayasanbaktimerahputih</strong> serta Instagram <strong>@baktimerahputih</strong> yang disesuaikan dengan tiap kegiatan.
+                    </p>
+                </div>
+                <div class="flex flex-wrap items-center gap-2.5">
+                    <a
+                        href="https://youtube.com/@yayasanbaktimerahputih?si=2HPfET3fJpl2I-t2"
+                        target="_blank"
+                        rel="noopener"
+                        class="inline-flex items-center gap-2 rounded-full border border-[#D62828]/25 bg-white px-4 py-2.5 text-xs font-bold text-[#D62828] shadow-sm transition hover:bg-[#D62828] hover:text-white"
+                    >
+                        <svg aria-hidden="true" class="h-4 w-4" viewBox="0 0 24 24" fill="currentColor"><path d="M23.5 6.2a3 3 0 0 0-2.1-2.1C19.5 3.6 12 3.6 12 3.6s-7.5 0-9.4.5A3 3 0 0 0 .5 6.2 31.3 31.3 0 0 0 0 12a31.3 31.3 0 0 0 .5 5.8 3 3 0 0 0 2.1 2.1c1.9.5 9.4.5 9.4.5s7.5 0 9.4-.5a3 3 0 0 0 2.1-2.1A31.3 31.3 0 0 0 24 12a31.3 31.3 0 0 0-.5-5.8ZM9.6 15.6V8.4l6.3 3.6-6.3 3.6Z"/></svg>
+                        YouTube Resmi
+                    </a>
+                    <a
+                        href="https://www.instagram.com/baktimerahputih?stkn=d3JqeTlka2FzNnFv"
+                        target="_blank"
+                        rel="noopener"
+                        class="inline-flex items-center gap-2 rounded-full border border-[#12355B]/15 bg-white px-4 py-2.5 text-xs font-bold text-[#12355B] shadow-sm transition hover:border-[#D62828] hover:text-[#D62828]"
+                    >
+                        Instagram @baktimerahputih
+                    </a>
+                    <a
+                        href="{{ route('galeri') }}"
+                        class="inline-flex items-center gap-2 rounded-full bg-[#12355B] px-5 py-2.5 text-xs font-bold text-white shadow-sm transition hover:bg-[#D62828]"
+                    >
+                        Semua Galeri →
+                    </a>
+                </div>
+            </div>
+
+            <!-- Filter Tabs -->
+            <div class="mt-7 flex flex-wrap items-center gap-2">
+                <button type="button" data-home-gallery-filter="all" onclick="filterHomeGallery('all')" class="home-gal-btn rounded-full bg-[#D62828] px-5 py-2 text-xs font-bold text-white shadow-sm transition">
+                    Semua
+                </button>
+                <button type="button" data-home-gallery-filter="photo" onclick="filterHomeGallery('photo')" class="home-gal-btn rounded-full border border-[#12355B]/15 bg-white px-5 py-2 text-xs font-bold text-[#12355B] transition hover:border-[#D62828] hover:text-[#D62828]">
+                    Foto Kegiatan
+                </button>
+                <button type="button" data-home-gallery-filter="video" onclick="filterHomeGallery('video')" class="home-gal-btn rounded-full border border-[#12355B]/15 bg-white px-5 py-2 text-xs font-bold text-[#12355B] transition hover:border-[#D62828] hover:text-[#D62828]">
+                    Video YouTube
+                </button>
+            </div>
+
+            <div class="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4" id="home-gallery-grid">
+                @forelse($publicGalleries as $galIdx => $item)
+                    <button
+                        type="button"
+                        data-media-type="{{ $item['mediaType'] }}"
+                        onclick="openHomeGalleryModal({{ $galIdx }})"
+                        class="home-gallery-card group overflow-hidden rounded-[1.5rem] border border-[#12355B]/10 bg-white text-left shadow-sm transition duration-300 hover:-translate-y-1 hover:shadow-xl"
+                    >
+                        <div class="relative aspect-[16/10] overflow-hidden bg-[#EAE4DA]">
+                            <img
+                                src="{{ $item['thumbnailUrl'] }}"
+                                alt="{{ $item['title'] }}"
+                                class="h-full w-full object-cover transition duration-500 group-hover:scale-105"
+                                loading="lazy"
+                            />
+                            <span class="absolute left-3 top-3 rounded-full {{ $item['isVideo'] ? 'bg-[#D62828] text-white' : 'bg-white/95 text-[#12355B]' }} px-2.5 py-1 text-[9px] font-extrabold uppercase tracking-wider shadow-sm">
+                                {{ $item['isVideo'] ? 'YouTube' : 'Foto' }}
+                            </span>
+                            @if($item['isVideo'])
+                                <span class="absolute inset-0 grid place-items-center bg-black/25 transition group-hover:bg-black/35">
+                                    <span class="grid h-12 w-12 place-items-center rounded-full bg-[#D62828] text-white shadow-lg transition group-hover:scale-110">
+                                        <svg aria-hidden="true" class="ml-0.5 h-5 w-5" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+                                    </span>
+                                </span>
+                            @endif
+                        </div>
+                        <div class="p-4">
+                            <p class="text-[10px] font-extrabold uppercase tracking-[0.14em] text-[#D62828]">
+                                {{ $item['category'] }}
+                            </p>
+                            <h3 class="mt-1.5 line-clamp-2 font-display text-sm font-extrabold leading-snug text-[#12355B]">
+                                {{ $item['title'] }}
+                            </h3>
+                            @if(!empty($item['description']))
+                                <p class="mt-1.5 line-clamp-2 text-[11px] leading-5 text-[#62758A]">
+                                    {{ $item['description'] }}
+                                </p>
+                            @endif
+                        </div>
+                    </button>
+                @empty
+                    <div class="col-span-full rounded-3xl bg-white p-10 text-center text-sm text-[#647586] shadow-sm">
+                        Dokumentasi foto dan video segera ditambahkan.
+                    </div>
+                @endforelse
+            </div>
+        </section>
+
+        <!-- Legalitas & Transparansi (Tema Merah & Navy) -->
         <section class="bg-[#173047] py-16 text-white sm:py-24" id="transparansi">
             <div class="mx-auto max-w-7xl px-5 sm:px-8 lg:px-10">
-                <div class="grid gap-8 lg:grid-cols-[0.8fr_1.2fr] lg:items-end">
+                <div class="grid gap-10 lg:grid-cols-[0.75fr_1.25fr] lg:items-start">
                     <div>
-                        <p class="text-[10px] font-extrabold uppercase tracking-[0.2em] text-[#F0B64B]">Akuntabilitas yayasan</p>
+                        <p class="text-[10px] font-extrabold uppercase tracking-[0.2em] text-[#F4AAAA]">Akuntabilitas Yayasan Non-Pemerintah</p>
                         <h2 class="mt-3 font-display text-3xl font-extrabold tracking-[-0.03em] sm:text-4xl">
                             Legalitas &amp; Transparansi
                         </h2>
-                        <p class="mt-4 max-w-md text-sm leading-7 text-white/60">
-                            Kami menampilkan ringkasan dokumen kelembagaan tanpa mengarang nomor atau data sensitif. Pengelola dapat menambahkan pratinjau resmi melalui admin.
+                        <p class="mt-4 max-w-md text-sm leading-7 text-white/70">
+                            Kami menampilkan ringkasan dokumen kelembagaan yayasan non-pemerintah secara jujur tanpa mengarang nomor atau data sensitif. Berkas legalitas resmi akan langsung tersedia begitu diunggah melalui portal pengelola.
                         </p>
+                        <div class="mt-6 inline-flex items-center gap-2 rounded-2xl border border-[#D62828]/40 bg-[#D62828]/15 px-4 py-3 text-xs font-semibold text-[#F4AAAA]">
+                            <svg aria-hidden="true" class="h-4 w-4 shrink-0 text-[#F4AAAA]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 3 5 6v5c0 5 3 8 7 10 4-2 7-5 7-10V6l-7-3Z"/><path d="m9 12 2 2 4-4"/></svg>
+                            Status: Berkas legal resmi menyusul &amp; segera dipublikasikan
+                        </div>
                     </div>
-                    <div class="grid gap-3 sm:grid-cols-3">
+                    <div class="grid gap-3.5 sm:grid-cols-2">
                         @foreach($legalDocuments as $doc)
-                            <article class="group rounded-[1.6rem] border border-white/[0.12] bg-white/[0.07] p-5 transition hover:-translate-y-1 hover:bg-white/10">
+                            <article class="group rounded-[1.6rem] border border-white/[0.12] bg-white/[0.07] p-5 transition hover:-translate-y-1 hover:border-[#D62828]/60 hover:bg-white/10">
                                 <div class="flex items-start justify-between gap-4">
-                                    <div class="grid h-12 w-12 place-items-center rounded-2xl bg-white text-[#C83432]">
+                                    <div class="grid h-12 w-12 place-items-center rounded-2xl bg-[#D62828] text-white shadow-sm">
                                         <svg aria-hidden="true" fill="none" height="23" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" viewBox="0 0 24 24" width="23">
                                             <path d="M7 3h7l4 4v14H7V3Z" />
                                             <path d="M14 3v5h5M10 13h5M10 17h5" />
                                         </svg>
                                     </div>
-                                    <span class="rounded-full border border-white/15 px-2.5 py-1 text-[9px] font-bold uppercase tracking-[0.16em] text-white/70">
+                                    <span class="rounded-full border border-[#F4AAAA]/30 bg-[#D62828]/20 px-2.5 py-1 text-[9px] font-bold uppercase tracking-[0.16em] text-[#F4AAAA]">
                                         {{ $doc['badge'] }}
                                     </span>
                                 </div>
                                 <h3 class="mt-5 font-display text-lg font-extrabold text-white">{{ $doc['title'] }}</h3>
-                                <p class="mt-2 text-xs leading-5 text-white/60">{{ $doc['description'] }}</p>
+                                <p class="mt-2 text-xs leading-5 text-white/70">{{ $doc['description'] }}</p>
                                 @if(!empty($doc['href']))
-                                    <a href="{{ $doc['href'] }}" class="mt-5 flex items-center gap-2 border-t border-white/10 pt-4 text-xs font-bold text-white hover:text-[#F0B64B]">
-                                        <svg aria-hidden="true" class="text-[#F0B64B]" fill="none" height="16" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" viewBox="0 0 24 24" width="16">
+                                    <a href="{{ $doc['href'] }}" class="mt-5 flex items-center gap-2 border-t border-white/10 pt-4 text-xs font-bold text-white hover:text-[#F4AAAA]">
+                                        <svg aria-hidden="true" class="text-[#F4AAAA]" fill="none" height="16" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" viewBox="0 0 24 24" width="16">
                                             <path d="M12 3 5 6v5c0 5 3 8 7 10 4-2 7-5 7-10V6l-7-3Z" />
                                             <path d="m9 12 2 2 4-4" />
                                         </svg>
                                         {{ $doc['status'] }}
                                     </a>
                                 @else
-                                    <div class="mt-5 flex items-center gap-2 border-t border-white/10 pt-4 text-xs font-bold text-white">
-                                        <svg aria-hidden="true" class="text-[#F0B64B]" fill="none" height="16" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" viewBox="0 0 24 24" width="16">
+                                    <div class="mt-5 flex items-center gap-2 border-t border-white/10 pt-4 text-xs font-bold text-white/90">
+                                        <svg aria-hidden="true" class="text-[#F4AAAA]" fill="none" height="16" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" viewBox="0 0 24 24" width="16">
                                             <path d="M12 3 5 6v5c0 5 3 8 7 10 4-2 7-5 7-10V6l-7-3Z" />
                                             <path d="m9 12 2 2 4-4" />
                                         </svg>
@@ -382,6 +592,139 @@
                             </article>
                         @endforeach
                     </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Kontak Kami & Panduan Kolaborasi -->
+        <section class="mx-auto max-w-[1360px] px-5 pt-16 sm:px-8 sm:pt-24" id="kontak">
+            <div class="grid gap-8 lg:grid-cols-2">
+                <!-- Hubungi Kemana -->
+                <div class="rounded-[2rem] border border-[#12355B]/10 bg-white p-7 shadow-sm sm:p-10">
+                    <p class="text-[11px] font-extrabold uppercase tracking-[0.2em] text-[#D62828]">
+                        Kontak Kami &amp; Kolaborasi
+                    </p>
+                    <h2 class="mt-3 font-display text-3xl font-extrabold tracking-[-.03em] text-[#12355B]">
+                        Hubungi Kemana untuk Kolaborasi?
+                    </h2>
+                    <p class="mt-3 text-sm leading-7 text-[#62758A]">
+                        Yayasan Bakti Merah Putih terbuka untuk kerja sama CSR perusahaan, kolaborasi komunitas, kampus, sponsorship logistik, maupun liputan media sosial-kemanusiaan.
+                    </p>
+
+                    <div class="mt-7 space-y-4">
+                        <div class="flex items-start gap-4 rounded-2xl border border-[#D62828]/15 bg-[#FFF1F1] p-4">
+                            <div class="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-[#D62828] text-white">
+                                <svg aria-hidden="true" class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+                            </div>
+                            <div class="min-w-0 flex-1">
+                                <p class="text-xs font-extrabold uppercase tracking-wider text-[#D62828]">WhatsApp Tim Kolaborasi &amp; Sekretariat</p>
+                                <p class="mt-1 text-sm font-bold text-[#12355B]">0856-104-2026 &amp; 0857-1804-1993</p>
+                                <p class="mt-0.5 text-xs text-[#62758A]">Koordinasi cepat rencana kegiatan, survei lokasi, dan jadwal kolaborasi (Senin–Sabtu, 09.00–20.00 WIB).</p>
+                                <a
+                                    href="https://wa.me/628561042026?text=Halo%20Tim%20Kolaborasi%20Yayasan%20Bakti%20Merah%20Putih%2C%20saya%20ingin%20mengajukan%20kolaborasi%20program."
+                                    target="_blank"
+                                    rel="noopener"
+                                    class="mt-2.5 inline-flex items-center gap-1.5 text-xs font-extrabold text-[#D62828] hover:underline"
+                                >
+                                    Chat WhatsApp Kolaborasi →
+                                </a>
+                            </div>
+                        </div>
+
+                        <div class="flex items-start gap-4 rounded-2xl border border-[#12355B]/10 bg-[#FBFAF7] p-4">
+                            <div class="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-[#12355B] text-white">
+                                <svg aria-hidden="true" class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg>
+                            </div>
+                            <div class="min-w-0 flex-1">
+                                <p class="text-xs font-extrabold uppercase tracking-wider text-[#12355B]">Email Resmi Proposal &amp; Kemitraan</p>
+                                <p class="mt-1 break-all text-sm font-bold text-[#12355B]">adminbaktimerahputih@gmail.com</p>
+                                <p class="mt-0.5 text-xs text-[#62758A]">Gunakan subjek: <span class="font-semibold text-[#12355B]">[KOLABORASI] Nama Instansi — Rencana Program</span>.</p>
+                            </div>
+                        </div>
+
+                        <div class="flex items-start gap-4 rounded-2xl border border-[#12355B]/10 bg-[#FBFAF7] p-4">
+                            <div class="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-[#12355B]/10 text-[#12355B]">
+                                <svg aria-hidden="true" class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0"/><circle cx="12" cy="10" r="3"/></svg>
+                            </div>
+                            <div class="min-w-0 flex-1">
+                                <p class="text-xs font-extrabold uppercase tracking-wider text-[#12355B]">Sekretariat Yayasan</p>
+                                <p class="mt-1 text-xs leading-6 text-[#62758A]">
+                                    Gedung Al Barkat, Jl. RS. Fatmawati Raya No.28 AA 1, RT.1/RW.5, Cipete Selatan, Kec. Cilandak, Jakarta Selatan 12420.
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="mt-6 flex flex-wrap gap-3">
+                        <a
+                            href="{{ route('kontak') }}"
+                            class="inline-flex items-center gap-2 rounded-full bg-[#D62828] px-6 py-3 text-xs font-extrabold text-white shadow-sm transition hover:bg-[#b91e26]"
+                        >
+                            Kirim Pesan / Proposal Online →
+                        </a>
+                        <a
+                            href="https://www.instagram.com/baktimerahputih?stkn=d3JqeTlka2FzNnFv"
+                            target="_blank"
+                            rel="noopener"
+                            class="inline-flex items-center gap-2 rounded-full border border-[#12355B]/15 px-5 py-3 text-xs font-bold text-[#12355B] transition hover:border-[#D62828] hover:text-[#D62828]"
+                        >
+                            DM Instagram @baktimerahputih
+                        </a>
+                    </div>
+                </div>
+
+                <!-- Persyaratan Kolaborasi -->
+                <div class="rounded-[2rem] border border-[#12355B]/10 bg-white p-7 shadow-sm sm:p-10">
+                    <p class="text-[11px] font-extrabold uppercase tracking-[0.2em] text-[#D62828]">
+                        Persyaratan Kolaborasi
+                    </p>
+                    <h3 class="mt-3 font-display text-2xl font-extrabold text-[#12355B] sm:text-3xl">
+                        Ketentuan &amp; Dokumen Mitra
+                    </h3>
+                    <div class="mt-4 flex flex-wrap gap-2">
+                        <span class="rounded-full bg-[#FFF1F1] px-3 py-1 text-[11px] font-bold text-[#D62828]">CSR Perusahaan</span>
+                        <span class="rounded-full bg-[#12355B]/10 px-3 py-1 text-[11px] font-bold text-[#12355B]">Komunitas &amp; Kampus</span>
+                        <span class="rounded-full bg-[#FFF1F1] px-3 py-1 text-[11px] font-bold text-[#D62828]">Sponsorship &amp; Logistik</span>
+                        <span class="rounded-full bg-[#12355B]/10 px-3 py-1 text-[11px] font-bold text-[#12355B]">Relawan &amp; Media</span>
+                    </div>
+
+                    <ol class="mt-6 space-y-4">
+                        <li class="flex items-start gap-3.5">
+                            <span class="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-[#D62828] text-xs font-extrabold text-white">1</span>
+                            <div>
+                                <p class="text-sm font-bold text-[#12355B]">Identitas &amp; Profil Resmi Mitra</p>
+                                <p class="mt-0.5 text-xs leading-5 text-[#62758A]">Menyertakan profil perusahaan, organisasi, atau komunitas beserta kontak penanggung jawab (PIC) yang aktif.</p>
+                            </div>
+                        </li>
+                        <li class="flex items-start gap-3.5">
+                            <span class="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-[#D62828] text-xs font-extrabold text-white">2</span>
+                            <div>
+                                <p class="text-sm font-bold text-[#12355B]">Proposal / Kerangka Acuan Kegiatan</p>
+                                <p class="mt-0.5 text-xs leading-5 text-[#62758A]">Menjelaskan tujuan sosial, bentuk dukungan (dana, barang, layanan medis, atau relawan), target penerima manfaat, dan estimasi jadwal.</p>
+                            </div>
+                        </li>
+                        <li class="flex items-start gap-3.5">
+                            <span class="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-[#D62828] text-xs font-extrabold text-white">3</span>
+                            <div>
+                                <p class="text-sm font-bold text-[#12355B]">Murni Sosial, Non-Pemerintah &amp; Non-Politik</p>
+                                <p class="mt-0.5 text-xs leading-5 text-[#62758A]">Kegiatan harus bersifat kemanusiaan, bebas kampanye politik praktis, dan tidak mengandung komersialisasi sepihak.</p>
+                            </div>
+                        </li>
+                        <li class="flex items-start gap-3.5">
+                            <span class="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-[#D62828] text-xs font-extrabold text-white">4</span>
+                            <div>
+                                <p class="text-sm font-bold text-[#12355B]">Dokumentasi &amp; Transparansi Penyaluran</p>
+                                <p class="mt-0.5 text-xs leading-5 text-[#62758A]">Bersedia menerbitkan laporan penyaluran dan dokumentasi lapangan bersama (dilengkapi MoU untuk program CSR atau skala besar).</p>
+                            </div>
+                        </li>
+                        <li class="flex items-start gap-3.5">
+                            <span class="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-[#D62828] text-xs font-extrabold text-white">5</span>
+                            <div>
+                                <p class="text-sm font-bold text-[#12355B]">Batas Waktu Pengajuan</p>
+                                <p class="mt-0.5 text-xs leading-5 text-[#62758A]">Proposal diajukan minimal 14 hari kerja sebelum hari pelaksanaan, kecuali untuk aksi tanggap darurat bencana alam.</p>
+                            </div>
+                        </li>
+                    </ol>
                 </div>
             </div>
         </section>
@@ -420,7 +763,7 @@
                     <img
                         alt="Kegiatan sosial Bakti Merah Putih"
                         class="h-full w-full object-cover"
-                        src="{{ asset('assets/program-sosial.jpeg') }}"
+                        src="{{ asset('assets/kegiatan-takjil-1.jpg') }}"
                     />
                 </div>
             </div>
@@ -437,7 +780,7 @@
                             src="{{ asset('assets/logo-bmp-white.png') }}"
                         />
                         <p class="mt-4 max-w-md text-sm leading-6 text-white/[0.65]">
-                            Gerakan sosial murni swasta dan independen yang menghubungkan donatur
+                            Yayasan Bakti Merah Putih — gerakan sosial non-pemerintah dan independen yang menghubungkan donatur
                             dengan empat pilar bantuan terverifikasi di Indonesia.
                         </p>
                         <div class="mt-5 inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-3 py-2 text-[10px] font-bold uppercase tracking-[.14em] text-white/60">
@@ -445,7 +788,18 @@
                                 <path d="M12 3 5 6v5c0 5 3 8 7 10 4-2 7-5 7-10V6l-7-3Z" />
                                 <path d="m9 12 2 2 4-4" />
                             </svg>
-                            Transparan · Terdokumentasi · Independen
+                            Non-Pemerintah · Terdokumentasi · Independen
+                        </div>
+                        <div class="mt-5 flex items-center gap-2.5">
+                            <a aria-label="YouTube Bakti Merah Putih" href="https://youtube.com/@yayasanbaktimerahputih?si=2HPfET3fJpl2I-t2" target="_blank" rel="noopener" class="grid h-9 w-9 place-items-center rounded-xl bg-white/[0.08] text-white transition hover:bg-[#D62828]">
+                                <svg aria-hidden="true" class="h-4 w-4" viewBox="0 0 24 24" fill="currentColor"><path d="M23.5 6.2a3 3 0 0 0-2.1-2.1C19.5 3.6 12 3.6 12 3.6s-7.5 0-9.4.5A3 3 0 0 0 .5 6.2 31.3 31.3 0 0 0 0 12a31.3 31.3 0 0 0 .5 5.8 3 3 0 0 0 2.1 2.1c1.9.5 9.4.5 9.4.5s7.5 0 9.4-.5a3 3 0 0 0 2.1-2.1A31.3 31.3 0 0 0 24 12a31.3 31.3 0 0 0-.5-5.8ZM9.6 15.6V8.4l6.3 3.6-6.3 3.6Z"/></svg>
+                            </a>
+                            <a aria-label="Instagram Bakti Merah Putih" href="https://www.instagram.com/baktimerahputih?stkn=d3JqeTlka2FzNnFv" target="_blank" rel="noopener" class="grid h-9 w-9 place-items-center rounded-xl bg-white/[0.08] text-white transition hover:bg-[#D62828]">
+                                <svg aria-hidden="true" class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect width="20" height="20" x="2" y="2" rx="5" ry="5"/><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"/><line x1="17.5" x2="17.51" y1="6.5" y2="6.5"/></svg>
+                            </a>
+                            <a aria-label="Facebook Bakti Merah Putih" href="https://www.facebook.com/BaktiMerahPutih/" target="_blank" rel="noopener" class="grid h-9 w-9 place-items-center rounded-xl bg-white/[0.08] text-white transition hover:bg-[#D62828]">
+                                <svg aria-hidden="true" class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z"/></svg>
+                            </a>
                         </div>
                     </div>
                     <div>
@@ -464,19 +818,20 @@
                             Portal &amp; Informasi
                         </h3>
                         <div class="mt-4 flex flex-col gap-2 text-xs text-white/[0.65]">
+                            <a class="hover:text-white" href="{{ route('tentang-kami') }}">Struktur &amp; Profil Yayasan</a>
                             <a class="hover:text-white" href="{{ route('login') }}">Masuk / Daftar Donatur</a>
                             <a class="hover:text-white" href="{{ route('admin.login') }}">Portal Pengelola</a>
                             <a class="hover:text-white" href="{{ route('laporan') }}">Legalitas &amp; Transparansi</a>
                             <a class="hover:text-white" href="{{ route('artikel') }}">Artikel &amp; Berita</a>
-                            <a class="hover:text-white" href="{{ route('galeri') }}">Galeri Lapangan</a>
+                            <a class="hover:text-white" href="{{ route('galeri') }}">Galeri Foto &amp; Video</a>
                             <a class="hover:text-white" href="{{ route('relawan') }}">Program Relawan</a>
-                            <a class="hover:text-white" href="{{ route('kontak') }}">Hubungi Kami</a>
+                            <a class="hover:text-white" href="{{ route('kontak') }}">Kontak &amp; Kolaborasi</a>
                         </div>
                     </div>
                 </div>
                 <div class="mt-8 flex flex-col justify-between gap-4 text-[10px] text-white/[0.45] sm:flex-row">
                     <p>© 2026 Yayasan Bakti Merah Putih. Seluruh hak cipta dilindungi.</p>
-                    <p>100% gerakan sosial murni swasta, tidak berafiliasi dengan program pemerintah.</p>
+                    <p>100% yayasan sosial non-pemerintah, tidak berafiliasi dengan program pemerintah.</p>
                 </div>
             </div>
         </footer>
@@ -503,6 +858,50 @@
             </div>
         </div>
     </main>
+
+    <!-- Native Modal Dialog for Home Gallery Photo & YouTube Video -->
+    <dialog
+        id="bmp-media-dialog"
+        closedby="any"
+        aria-labelledby="bmp-media-dialog-title"
+        class="bmp-dialog m-auto w-[min(94vw,860px)] overflow-hidden rounded-3xl bg-[#0D1F35] p-0 text-white shadow-2xl"
+    >
+        <div class="flex items-center justify-between gap-4 border-b border-white/10 px-5 py-4 sm:px-6">
+            <div class="min-w-0">
+                <p id="bmp-media-dialog-category" class="text-[10px] font-extrabold uppercase tracking-[0.18em] text-[#F4AAAA]">Galeri Kegiatan</p>
+                <h1 id="bmp-media-dialog-title" class="mt-0.5 truncate font-display text-base font-extrabold text-white sm:text-lg">Dokumentasi</h1>
+            </div>
+            <form method="dialog">
+                <button
+                    type="submit"
+                    autofocus
+                    aria-label="Tutup pratinjau galeri"
+                    class="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-white/10 text-white transition hover:bg-[#D62828]"
+                >
+                    ✕
+                </button>
+            </form>
+        </div>
+        <div class="bg-black">
+            <img id="bmp-media-dialog-img" src="" alt="" class="hidden max-h-[70vh] w-full object-contain" />
+            <div id="bmp-media-dialog-video-wrap" class="hidden aspect-video w-full">
+                <iframe
+                    id="bmp-media-dialog-iframe"
+                    class="h-full w-full"
+                    src=""
+                    title="Video Dokumentasi Yayasan Bakti Merah Putih"
+                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                    allowfullscreen
+                ></iframe>
+            </div>
+        </div>
+        <div class="flex flex-wrap items-center justify-between gap-3 px-5 py-4 text-xs text-white/80 sm:px-6">
+            <p id="bmp-media-dialog-desc" class="max-w-xl leading-5"></p>
+            <a id="bmp-media-dialog-yt-link" href="#" target="_blank" rel="noopener" class="hidden shrink-0 rounded-full bg-[#D62828] px-4 py-2 text-[11px] font-bold text-white transition hover:bg-[#b91e26]">
+                Tonton di YouTube ↗
+            </a>
+        </div>
+    </dialog>
 
     <!-- Program Detail Slide-Over Drawer -->
     <div
@@ -608,6 +1007,7 @@
     <script>
         (function () {
             const programsData = @json($publicPrograms);
+            const homeGalleriesData = @json($publicGalleries);
             let mobileMenuOpen = false;
             let activeProgram = null;
 
@@ -631,8 +1031,8 @@
                 }
                 if (nav) {
                     nav.className = scrolled
-                        ? 'flex items-center gap-7 text-xs font-bold text-[#12355B]'
-                        : 'flex items-center gap-7 text-xs font-bold text-white/90';
+                        ? 'flex items-center gap-6 text-xs font-bold text-[#12355B]'
+                        : 'flex items-center gap-6 text-xs font-bold text-white/90';
                 }
                 if (toggleBtn) {
                     toggleBtn.className = scrolled ? 'p-2 text-[#12355B] lg:hidden' : 'p-2 text-white lg:hidden';
@@ -653,6 +1053,75 @@
                 if (iconOpen) iconOpen.classList.remove('hidden');
                 if (iconClose) iconClose.classList.add('hidden');
                 updateHeaderState();
+            };
+
+            window.filterHomeGallery = function (type) {
+                document.querySelectorAll('.home-gal-btn').forEach(function (btn) {
+                    const active = btn.getAttribute('data-home-gallery-filter') === type;
+                    btn.className = active
+                        ? 'home-gal-btn rounded-full bg-[#D62828] px-5 py-2 text-xs font-bold text-white shadow-sm transition'
+                        : 'home-gal-btn rounded-full border border-[#12355B]/15 bg-white px-5 py-2 text-xs font-bold text-[#12355B] transition hover:border-[#D62828] hover:text-[#D62828]';
+                });
+                document.querySelectorAll('.home-gallery-card').forEach(function (card) {
+                    const match = type === 'all' || card.getAttribute('data-media-type') === type;
+                    card.classList.toggle('hidden', !match);
+                });
+            };
+
+            const mediaDialog = document.getElementById('bmp-media-dialog');
+            const mediaImg = document.getElementById('bmp-media-dialog-img');
+            const mediaVideoWrap = document.getElementById('bmp-media-dialog-video-wrap');
+            const mediaIframe = document.getElementById('bmp-media-dialog-iframe');
+            const mediaTitle = document.getElementById('bmp-media-dialog-title');
+            const mediaCategory = document.getElementById('bmp-media-dialog-category');
+            const mediaDesc = document.getElementById('bmp-media-dialog-desc');
+            const mediaYtLink = document.getElementById('bmp-media-dialog-yt-link');
+
+            if (mediaDialog) {
+                mediaDialog.addEventListener('close', function () {
+                    if (mediaIframe) mediaIframe.src = '';
+                    mediaDialog.returnValue = '';
+                });
+
+                if (!('closedBy' in HTMLDialogElement.prototype)) {
+                    mediaDialog.addEventListener('click', function (event) {
+                        if (event.target !== mediaDialog) return;
+                        const rect = mediaDialog.getBoundingClientRect();
+                        const inside = rect.top <= event.clientY && event.clientY <= rect.top + rect.height
+                            && rect.left <= event.clientX && event.clientX <= rect.left + rect.width;
+                        if (!inside) mediaDialog.close();
+                    });
+                }
+            }
+
+            window.openHomeGalleryModal = function (idx) {
+                const item = homeGalleriesData[idx];
+                if (!item || !mediaDialog) return;
+
+                if (mediaCategory) mediaCategory.textContent = item.category || 'Galeri Kegiatan';
+                if (mediaTitle) mediaTitle.textContent = item.title || 'Dokumentasi';
+                if (mediaDesc) mediaDesc.textContent = item.description || '';
+
+                if (item.isVideo && item.youtubeEmbedUrl) {
+                    if (mediaImg) mediaImg.classList.add('hidden');
+                    if (mediaVideoWrap) mediaVideoWrap.classList.remove('hidden');
+                    if (mediaIframe) mediaIframe.src = item.youtubeEmbedUrl + '&autoplay=1';
+                    if (mediaYtLink && item.youtubeUrl) {
+                        mediaYtLink.href = item.youtubeUrl;
+                        mediaYtLink.classList.remove('hidden');
+                    }
+                } else {
+                    if (mediaVideoWrap) mediaVideoWrap.classList.add('hidden');
+                    if (mediaIframe) mediaIframe.src = '';
+                    if (mediaYtLink) mediaYtLink.classList.add('hidden');
+                    if (mediaImg) {
+                        mediaImg.src = item.thumbnailUrl;
+                        mediaImg.alt = item.title || '';
+                        mediaImg.classList.remove('hidden');
+                    }
+                }
+
+                mediaDialog.showModal();
             };
 
             function formatRupiah(value) {

@@ -97,7 +97,7 @@
                                 <h2 class="text-white text-4xl font-extrabold mb-1" style="font-family: 'Plus Jakarta Sans', sans-serif;">2,450 <span class="text-lg font-semibold text-white/80">pts</span></h2>
                                 <p class="text-white/80 text-[11px] mb-4">Poin akan hangus pada 31 Des 2026</p>
                                 
-                                <button class="w-full py-3 bg-white text-amber-600 rounded-full font-extrabold text-[13px] shadow-lg active:scale-95 transition-transform">
+                                <button class="w-full py-3 bg-white text-[#D62828] rounded-full font-extrabold text-[13px] shadow-lg active:scale-95 transition-transform">
                                     Tukar Poin Sekarang
                                 </button>
                             </div>
@@ -115,17 +115,17 @@
                         <div class="px-4 mt-5 space-y-4">
                             <!-- Card 1 -->
                             <div class="bg-white rounded-[16px] overflow-hidden shadow-[0_2px_12px_-4px_rgba(0,0,0,0.08)] flex">
-                                <div class="w-24 bg-amber-50 flex flex-col items-center justify-center p-3 border-r border-dashed border-gray-200 relative">
+                                <div class="w-24 bg-[#FFF1F1] flex flex-col items-center justify-center p-3 border-r border-dashed border-gray-200 relative">
                                     <div class="absolute -top-3 -right-3 w-6 h-6 bg-[#F4F6F9] rounded-full"></div>
                                     <div class="absolute -bottom-3 -right-3 w-6 h-6 bg-[#F4F6F9] rounded-full"></div>
-                                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-ticket w-8 h-8 text-amber-500 mb-1"><path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z"></path><path d="M13 5v2"></path><path d="M13 17v2"></path><path d="M13 11v2"></path></svg>
-                                    <span class="text-amber-600 text-[10px] font-bold text-center">Merchandise</span>
+                                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-ticket w-8 h-8 text-[#D62828] mb-1"><path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z"></path><path d="M13 5v2"></path><path d="M13 17v2"></path><path d="M13 11v2"></path></svg>
+                                    <span class="text-[#D62828] text-[10px] font-bold text-center">Merchandise</span>
                                 </div>
                                 <div class="p-3.5 flex-1">
                                     <h3 class="text-[#1B1B1B] text-[13px] font-bold leading-snug mb-1" style="font-family: 'Plus Jakarta Sans', sans-serif;">Kaos Relawan Eksklusif</h3>
                                     <p class="text-gray-400 text-[10px] mb-3">Stok tersisa: 12 buah</p>
                                     <div class="flex items-center justify-between">
-                                        <div class="flex items-center gap-1.5 text-amber-500 font-extrabold text-[14px]">
+                                        <div class="flex items-center gap-1.5 text-[#D62828] font-extrabold text-[14px]">
                                             <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-coins w-4 h-4"><circle cx="8" cy="8" r="6"></circle><path d="M18.09 10.37A6 6 0 1 1 10.34 18"></path><path d="M7 6h1v4"></path><path d="m16.71 13.88.7.71-2.82 2.82"></path></svg> 1,500
                                         </div>
                                         <button class="bg-[#D62828] text-white px-3 py-1.5 rounded-full text-[11px] font-bold active:scale-95 transition-transform">Tukar</button>
@@ -145,7 +145,7 @@
                                     <h3 class="text-[#1B1B1B] text-[13px] font-bold leading-snug mb-1" style="font-family: 'Plus Jakarta Sans', sans-serif;">Gratis Ongkir Penjemputan Donasi Barang</h3>
                                     <p class="text-gray-400 text-[10px] mb-3">Maks. jarak 15km</p>
                                     <div class="flex items-center justify-between">
-                                        <div class="flex items-center gap-1.5 text-amber-500 font-extrabold text-[14px]">
+                                        <div class="flex items-center gap-1.5 text-[#D62828] font-extrabold text-[14px]">
                                             <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-coins w-4 h-4"><circle cx="8" cy="8" r="6"></circle><path d="M18.09 10.37A6 6 0 1 1 10.34 18"></path><path d="M7 6h1v4"></path><path d="m16.71 13.88.7.71-2.82 2.82"></path></svg> 500
                                         </div>
                                         <button class="bg-[#D62828] text-white px-3 py-1.5 rounded-full text-[11px] font-bold active:scale-95 transition-transform">Tukar</button>
@@ -165,7 +165,7 @@
                                     <h3 class="text-[#1B1B1B] text-[13px] font-bold leading-snug mb-1" style="font-family: 'Plus Jakarta Sans', sans-serif;">Sertifikat & Laporan Khusus</h3>
                                     <p class="text-gray-400 text-[10px] mb-3">Dikirim ke alamat Anda</p>
                                     <div class="flex items-center justify-between">
-                                        <div class="flex items-center gap-1.5 text-amber-500 font-extrabold text-[14px]">
+                                        <div class="flex items-center gap-1.5 text-[#D62828] font-extrabold text-[14px]">
                                             <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-coins w-4 h-4"><circle cx="8" cy="8" r="6"></circle><path d="M18.09 10.37A6 6 0 1 1 10.34 18"></path><path d="M7 6h1v4"></path><path d="m16.71 13.88.7.71-2.82 2.82"></path></svg> 2,500
                                         </div>
                                         <button class="bg-gray-100 text-gray-400 px-3 py-1.5 rounded-full text-[11px] font-bold cursor-not-allowed">Poin Kurang</button>

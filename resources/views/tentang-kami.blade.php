@@ -107,8 +107,11 @@
                     <div class="bg-[#12355B] text-white pt-[140px] pb-24 relative overflow-hidden">
                         <div class="absolute inset-0 opacity-10" style="background-image: radial-gradient(circle, white 1px, transparent 1px); background-size: 20px 20px;"></div>
                         <div class="max-w-[1280px] mx-auto px-6 relative z-10 text-center">
-                            <h1 class="text-4xl md:text-5xl font-extrabold mb-6" style="font-family: 'Plus Jakarta Sans', sans-serif;">Tentang Bakti Merah Putih</h1>
-                            <p class="text-white/80 max-w-2xl mx-auto text-lg leading-relaxed">Yayasan sosial yang berdedikasi membangun Indonesia melalui gotong royong, edukasi, kesehatan, dan bantuan kemanusiaan.</p>
+                            <span class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-white/10 text-[#F4AAAA] text-xs font-bold uppercase tracking-widest mb-4">
+                                Yayasan Sosial Non-Pemerintah &amp; Independen
+                            </span>
+                            <h1 class="text-4xl md:text-5xl font-extrabold mb-6" style="font-family: 'Plus Jakarta Sans', sans-serif;">Tentang Yayasan Bakti Merah Putih</h1>
+                            <p class="text-white/80 max-w-2xl mx-auto text-lg leading-relaxed">Lembaga sosial kemanusiaan non-pemerintah yang berakar dari inisiatif International Creatives Exchange (ICE), membangun Indonesia melalui gotong royong, pendidikan, kesehatan, dan bantuan kemanusiaan.</p>
                         </div>
                     </div>
 
@@ -164,6 +167,51 @@
                                         Membangun transparansi pelaporan donasi berbasis teknologi digital.
                                     </li>
                                 </ul>
+                            </div>
+                        </div>
+
+                        <!-- Struktur Yayasan -->
+                        <div class="mt-16 bg-white p-8 md:p-12 rounded-[28px] shadow-sm border border-gray-100">
+                            <div class="max-w-2xl mb-10">
+                                <span class="inline-block px-3.5 py-1 rounded-full bg-[#FFF1F1] text-[#D62828] text-[11px] font-extrabold uppercase tracking-wider mb-3">
+                                    Tata Kelola Non-Pemerintah
+                                </span>
+                                <h2 class="text-3xl font-extrabold text-[#12355B] mb-3" style="font-family: 'Plus Jakarta Sans', sans-serif;">Struktur Yayasan Bakti Merah Putih</h2>
+                                <p class="text-gray-600 text-sm leading-relaxed">
+                                    Dikelola secara independen dan non-pemerintah dengan pemisahan peran antara Dewan Pembina, Pengurus Harian, Sekretariat &amp; Keuangan, serta Dewan Pengawas.
+                                </p>
+                            </div>
+
+                            <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-6">
+                                <div class="rounded-2xl border border-[#D62828]/20 bg-[#FBFAF7] p-6">
+                                    <span class="inline-block px-3 py-1 rounded-full bg-[#FFF1F1] text-[#D62828] text-[10px] font-extrabold uppercase tracking-wider">Dewan Pembina</span>
+                                    <h3 class="mt-4 text-lg font-extrabold text-[#12355B]" style="font-family: 'Plus Jakarta Sans', sans-serif;">Atta Ul Karim</h3>
+                                    <p class="text-xs font-bold text-[#D62828] mt-1">Ketua Pembina &amp; Pendiri</p>
+                                    <p class="mt-3 text-xs text-gray-600 leading-relaxed">Chairman International Creatives Exchange (ICE) sekaligus penggagas utama Yayasan Bakti Merah Putih.</p>
+                                </div>
+                                <div class="rounded-2xl border border-[#12355B]/15 bg-[#FBFAF7] p-6">
+                                    <span class="inline-block px-3 py-1 rounded-full bg-[#12355B]/10 text-[#12355B] text-[10px] font-extrabold uppercase tracking-wider">Pengurus Harian</span>
+                                    <h3 class="mt-4 text-lg font-extrabold text-[#12355B]" style="font-family: 'Plus Jakarta Sans', sans-serif;">Rifai Akif</h3>
+                                    <p class="text-xs font-bold text-[#D62828] mt-1">Ketua Yayasan</p>
+                                    <p class="mt-3 text-xs text-gray-600 leading-relaxed">Memimpin pelaksanaan program kemanusiaan, koordinasi relawan lapangan, serta kemitraan komunitas.</p>
+                                </div>
+                                <div class="rounded-2xl border border-gray-200 bg-[#FBFAF7] p-6">
+                                    <span class="inline-block px-3 py-1 rounded-full bg-[#FFF1F1] text-[#D62828] text-[10px] font-extrabold uppercase tracking-wider">Administrasi &amp; Keuangan</span>
+                                    <h3 class="mt-4 text-lg font-extrabold text-[#12355B]" style="font-family: 'Plus Jakarta Sans', sans-serif;">Sekretaris &amp; Bendahara</h3>
+                                    <p class="text-xs font-bold text-gray-500 mt-1">Sekretariat &amp; Keuangan</p>
+                                    <p class="mt-3 text-xs text-gray-600 leading-relaxed">Menangani tata kelola legalitas, pencatatan donasi, dan penyusunan laporan keuangan terbuka.</p>
+                                </div>
+                                <div class="rounded-2xl border border-gray-200 bg-[#FBFAF7] p-6">
+                                    <span class="inline-block px-3 py-1 rounded-full bg-[#12355B]/10 text-[#12355B] text-[10px] font-extrabold uppercase tracking-wider">Dewan Pengawas</span>
+                                    <h3 class="mt-4 text-lg font-extrabold text-[#12355B]" style="font-family: 'Plus Jakarta Sans', sans-serif;">Pengawas Independen</h3>
+                                    <p class="text-xs font-bold text-gray-500 mt-1">Audit &amp; Kepatuhan</p>
+                                    <p class="mt-3 text-xs text-gray-600 leading-relaxed">Memastikan penyaluran bantuan tepat sasaran serta bebas dari afiliasi politik maupun instansi pemerintah.</p>
+                                </div>
+                            </div>
+
+                            <div class="mt-8 pt-6 border-t border-gray-100 flex flex-wrap items-center justify-between gap-4">
+                                <p class="text-xs text-gray-500">Dokumen legalitas resmi (Akta Yayasan, NPWP, NIB, dan Izin PUB) akan dipublikasikan melalui halaman transparansi setelah berkas diunggah.</p>
+                                <a href="{{ route('laporan') }}" class="text-xs font-extrabold text-[#D62828] hover:underline">Lihat Legalitas &amp; Laporan Keuangan →</a>
                             </div>
                         </div>
                     </div>
